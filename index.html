@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClearCase V2 Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE: calm, clinical product UI — the ClearCase V2 Figma design, built as a working app.
+   IDEA: a case desk for rejected Meta ads: triage, fix, appeal, recover.
+   PICTURE: the working screens themselves.
+   COLOUR and TYPE: the design's own tokens (Google-blue accent, status reds/ambers/greens) and Inter.
+   LAYOUT: 240px sidebar, fluid main column, right-hand case panel, centred modals. */
+:root{color-scheme:light;
+--blue:#1a73e8;--blue-soft:#e8f0fe;--red:#b3261e;--red-soft:#fce8e6;--amber:#8a5300;--amber-soft:#fef7e0;
+--green:#137333;--green-soft:#e6f4ea;--neu:#3c4043;--neu-soft:#f1f3f4;--t1:#202124;--t2:#5f6368;--t3:#6b7075;
+--bd:#dadce0;--dv:#e8eaed;--canvas:#f6f7f9;--subtle:#f8f9fa;--white:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--canvas);color:var(--t1);font:14px/20px Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:left}
+a{color:var(--blue);text-decoration:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:4px}
+p{margin:0}
+h1{font-size:24px;line-height:32px;font-weight:600;margin:0}
+h2{font-size:18px;line-height:24px;font-weight:600;margin:0}
+h3{font-size:16px;line-height:24px;font-weight:600;margin:0}
+.sec{font-size:13px;line-height:18px;color:var(--t2)}
+.cap{font-size:12px;line-height:16px;color:var(--t3)}
+.lbl{font-size:12px;line-height:16px;font-weight:500;color:var(--t2);text-transform:uppercase}
+.muted{color:var(--t3)}.strong{font-weight:500}
+.app{display:flex;min-height:100vh}
+/* sidebar */
+.side{width:240px;flex:none;background:#fff;border-right:1px solid var(--dv);display:flex;flex-direction:column;gap:16px;padding:20px 12px;position:sticky;top:0;height:100vh}
+.logo{display:flex;gap:10px;align-items:center;padding:0 8px;font-size:16px;line-height:24px;font-weight:600}
+.acct{width:100%;border:1px solid var(--bd);border-radius:8px;padding:10px 12px;display:flex;gap:8px;align-items:center}
+.acct:hover{background:var(--subtle)}
+.av{width:28px;height:28px;border-radius:14px;background:var(--blue);color:#fff;font-size:12px;font-weight:500;display:grid;place-items:center;flex:none}
+.av.dk{background:var(--neu)}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav .h{font-size:12px;font-weight:500;color:var(--t3);padding:0 12px 8px}
+.ni{height:40px;border-radius:8px;padding:0 12px;display:flex;gap:10px;align-items:center;color:var(--t2);width:100%}
+.ni:hover{background:var(--subtle)}
+.ni.on{background:var(--blue-soft);color:var(--blue);font-weight:500}
+.ni span:nth-child(2){flex:1}
+.xr{background:var(--subtle);border:1px solid var(--dv);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:4px;margin-top:auto}
+.user{border-top:1px solid var(--dv);padding:12px 8px 0;display:flex;gap:10px;align-items:center}
+/* main */
+.main{flex:1;padding:32px 32px 80px;display:flex;flex-direction:column;gap:24px;min-width:0}
+.ph{display:flex;gap:16px;align-items:center}
+.ph .t{flex:1;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.pill{background:var(--blue-soft);border-radius:10px;padding:3px 8px;font-size:12px;line-height:15px;color:var(--t2);display:inline-flex;gap:4px}
+.pill b{font-weight:500;color:var(--blue)}
+button.pill:hover{background:#d7e5fd}
+.btn{background:#fff;border:1px solid var(--bd);border-radius:6px;padding:10px 16px;color:var(--blue);font-weight:500;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{background:var(--subtle)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.pri:hover{background:#1765cc}
+.btn.pri:disabled{background:#aecbfa;border-color:#aecbfa;cursor:not-allowed}
+.btn.sm{padding:6px 12px}
+.lnk{color:var(--blue);font-weight:500;white-space:nowrap}
+.lnk:hover{text-decoration:underline}
+.chip{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:12px;font-size:12px;font-weight:500;white-space:nowrap;line-height:16px}
+.c-d{background:var(--red-soft);color:var(--red)}.c-w{background:var(--amber-soft);color:var(--amber)}
+.c-s{background:var(--green-soft);color:var(--green)}.c-n{background:var(--neu-soft);color:var(--neu)}.c-i{background:var(--blue-soft);color:var(--blue)}
+.search{position:relative;width:280px}
+.search input{width:100%;height:40px;border:1px solid var(--bd);border-radius:6px;padding:0 12px 0 37px;background:#fff;font-size:14px}
+.search input:focus{outline:none;border-color:var(--blue)}
+.search svg{position:absolute;left:13px;top:12px}
+.drop{position:absolute;top:calc(100% + 6px);background:#fff;border:1px solid var(--bd);border-radius:8px;box-shadow:0 8px 24px rgba(32,33,36,.14);padding:6px;z-index:40;min-width:100%}
+.drop .lbl{padding:8px 10px 4px;font-weight:400}
+.opt{display:block;width:100%;padding:8px 10px;border-radius:6px}
+.opt:hover,.opt.hl{background:var(--subtle)}
+.opt .cap{display:block}
+.sep{border-top:1px solid var(--dv);margin:4px 0}
+.banner{display:flex;gap:12px;align-items:center;padding:16px;border-radius:8px}
+.banner .tx{flex:1;display:flex;flex-direction:column;gap:2px}
+.b-red{background:var(--red-soft)}.b-red .h{color:var(--red);font-weight:500}
+.b-amb{background:var(--amber-soft)}.b-amb .h{color:var(--amber);font-weight:500}
+.banner .d{font-size:13px;line-height:18px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.tile{background:#fff;border:1px solid var(--bd);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:4px;min-height:108px;transition:box-shadow .15s,border-color .15s}
+button.tile:hover{border-color:#bdc1c6;box-shadow:0 2px 8px rgba(32,33,36,.08)}
+.tile.sel{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.tile .k{font-size:12px;line-height:16px;font-weight:500;color:var(--t2)}
+.tile .v{font-size:24px;line-height:32px;font-weight:600}
+.tile .s{font-size:13px;line-height:18px;color:var(--t3)}
+.card{background:#fff;border:1px solid var(--bd);border-radius:8px}
+.pad{padding:20px}
+.tabs{display:flex;align-items:center;padding:0 16px;border-bottom:1px solid var(--dv);flex-wrap:wrap}
+.tab{display:flex;gap:8px;align-items:center;padding:16px 16px 14px;color:var(--t2);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab:hover{color:var(--t1)}
+.tab.on{color:var(--blue);font-weight:500;border-color:var(--blue)}
+.sync{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:13px;color:var(--t2);padding:10px 0}
+.dot{width:8px;height:8px;border-radius:4px;background:var(--green);flex:none}
+.tw{overflow-x:auto}
+.tbl{min-width:1060px}
+.tr{display:flex;gap:16px;align-items:center;padding:0 16px;border-bottom:1px solid var(--dv)}
+.th{height:44px;background:var(--subtle);font-size:12px;font-weight:500;color:var(--t2)}
+.row{min-height:80px;cursor:pointer;background:#fff;padding-top:8px;padding-bottom:8px}
+.row:hover{background:#f8faff}
+.row.sel{background:var(--blue-soft)}
+.row.dim>*{opacity:.5}
+.w56{width:56px;flex:none}.w184{width:184px;flex:none}.w148{width:148px;flex:none}.w80{width:80px;flex:none}.w112{width:112px;flex:none;text-align:right;white-space:nowrap}.w64{width:64px;flex:none}.w120{width:120px;flex:none}.fx{flex:1}
+.thumb{width:56px;height:56px;border-radius:8px;background:var(--neu-soft);display:grid;place-items:center;flex:none}
+.act{display:flex;gap:12px;justify-content:flex-end;align-items:center}
+.more{color:var(--t2);font-weight:500;padding:4px 6px;border-radius:4px;line-height:20px}
+.more:hover{background:var(--neu-soft)}
+.foot{display:flex;gap:8px;align-items:center;padding:12px 16px;background:var(--subtle);border-radius:0 0 8px 8px}
+.foot p{flex:1;font-size:13px;color:var(--t2)}
+.sk{background:var(--neu-soft);border-radius:6px;height:14px;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.5}}
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:56px 24px 64px}
+.empty .ic{width:44px;height:44px;border-radius:22px;background:var(--neu-soft);display:grid;place-items:center;margin-bottom:4px}
+.empty p.sec{max-width:340px}
+.tip{position:relative;display:inline-flex;gap:4px;align-items:center;cursor:help}
+.tip .bub{position:absolute;top:calc(100% + 8px);left:0;width:240px;background:#202124;color:#fff;font-size:13px;line-height:18px;font-weight:400;padding:10px 12px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .12s;z-index:30;text-transform:none;text-align:left;white-space:normal}
+.tip.r .bub{left:auto;right:0}
+.tip:hover .bub,.tip:focus .bub{opacity:1}
+.ii{display:inline-grid;place-items:center;width:12px;height:12px;border:1px solid currentColor;border-radius:6px;font-size:8px;line-height:1;font-weight:600}
+.ii.b{color:var(--blue)}
+/* overlays */
+.panel{position:fixed;top:0;right:0;bottom:0;width:440px;max-width:100vw;background:#fff;box-shadow:-8px 0 24px rgba(32,33,36,.12);z-index:50;display:flex;flex-direction:column;animation:slide .2s ease-out}
+@keyframes slide{from{transform:translateX(24px);opacity:.4}}
+.panel .hd{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--dv)}
+.panel .bd{overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:16px}
+.x{width:32px;height:32px;border-radius:16px;display:grid;place-items:center;color:var(--t2);font-size:18px}
+.x:hover{background:var(--neu-soft)}
+.hero{height:128px;border-radius:8px;background:var(--neu-soft);display:grid;place-items:center}
+.kv{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--dv);color:var(--t2)}
+.kv>:last-child{color:var(--t1);text-align:right}
+.flag{color:var(--red);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.flag.amb{color:var(--amber)}
+.box{border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.box.red{background:var(--red-soft)}.box.red .v{color:var(--red)}
+.box.grn{background:var(--green-soft)}.box.gry{background:var(--subtle)}
+.opt-card{border:1px solid var(--bd);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:4px;width:100%;transition:box-shadow .15s}
+.opt-card:hover{box-shadow:0 2px 10px rgba(32,33,36,.1);border-color:#bdc1c6}
+.opt-card.rec{background:var(--blue);border-color:var(--blue);color:#fff}
+.opt-card.rec .sec{color:#e8f0fe}
+.opt-card.rec:hover{background:#1765cc}
+.recb{background:#fff;color:var(--blue);border-radius:12px;padding:2px 8px;font-size:12px;font-weight:500}
+.tl{display:flex;flex-direction:column;gap:16px}
+.tl>div{display:flex;gap:12px}
+.tl .b{width:10px;height:10px;border-radius:5px;background:var(--blue);margin-top:5px;flex:none}
+.tl .b.g{background:#dadce0}.tl .b.r{background:var(--red)}
+.scrim{position:fixed;inset:0;background:rgba(32,33,36,.45);z-index:60;display:grid;place-items:center;padding:24px;animation:fade .15s}
+@keyframes fade{from{opacity:0}}
+.modal{background:#fff;border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.25);width:480px;max-width:100%;max-height:calc(100vh - 48px);display:flex;flex-direction:column;overflow:hidden}
+.modal .mb{padding:24px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
+.modal .mf{display:flex;justify-content:flex-end;gap:12px;padding:0 24px 24px}
+.modal.wide{width:600px}
+.fld{width:100%;border:1px solid var(--bd);border-radius:6px;padding:10px 12px;background:#fff;font-size:14px}
+.fld:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+textarea.fld{resize:vertical;line-height:20px}
+.radio{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--bd);border-radius:8px;padding:12px 14px;width:100%}
+.radio.on{background:var(--blue-soft);border-color:var(--blue)}
+.rd{width:16px;height:16px;border-radius:8px;border:1.5px solid #bdc1c6;flex:none;margin-top:2px;display:grid;place-items:center;background:#fff}
+.on>.rd{border-color:var(--blue);border-width:5px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#202124;color:#fff;border-radius:8px;padding:10px 14px;display:flex;gap:10px;align-items:center;z-index:90;box-shadow:0 6px 20px rgba(0,0,0,.25);font-size:13px;max-width:calc(100vw - 32px);animation:up .2s ease-out}
+@keyframes up{from{transform:translate(-50%,10px);opacity:0}}
+.tck{width:18px;height:18px;border-radius:9px;background:var(--green);display:grid;place-items:center;flex:none}
+/* flows */
+.back{display:inline-flex;gap:4px;align-items:center;color:var(--blue);font-weight:500}
+.ttl{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.ttl h1{font-size:26px}
+.stepper{background:#fff;border:1px solid var(--bd);border-radius:8px;padding:16px 20px;display:flex;align-items:center;gap:12px;overflow-x:auto}
+.st{display:flex;gap:8px;align-items:center;white-space:nowrap;color:var(--t2)}
+button.st:hover span:last-child{text-decoration:underline}
+.st .n{width:24px;height:24px;border-radius:12px;background:var(--neu-soft);color:var(--t2);font-size:12px;display:grid;place-items:center;font-weight:500}
+.st.on{color:var(--t1);font-weight:500}.st.on .n,.st.ok .n{background:var(--blue);color:#fff}
+.st.ok{color:var(--t1)}
+.ln{flex:1;height:1px;background:var(--bd);min-width:24px}.ln.ok{background:var(--blue);opacity:.6}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:24px;align-items:start}
+.col{display:flex;flex-direction:column;gap:16px}
+.aside{display:flex;flex-direction:column;gap:12px;position:sticky;top:16px}
+.aside .card{padding:16px;display:flex;flex-direction:column;gap:4px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+ul.bl{margin:4px 0;padding-left:18px;color:var(--t2);display:flex;flex-direction:column;gap:6px}
+.ff{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--bd);padding-top:16px;flex-wrap:wrap}
+.ff .r{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.chk{display:flex;justify-content:space-between;width:100%;padding:3px 0}
+.chk .cv{color:var(--t3);font-size:11px;transition:transform .15s}
+.chk.op .cv{transform:rotate(180deg)}
+.sim{border:1px solid var(--bd);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:8px;background:#fff;text-align:left}
+.sim.on{border:2px solid var(--blue);padding:15px}
+.cb{width:16px;height:16px;border-radius:3px;border:1.5px solid #bdc1c6;display:grid;place-items:center;flex:none;background:#fff}
+.on .cb{background:var(--blue);border-color:var(--blue)}
+.ph-img{height:96px;border-radius:6px;background:var(--neu-soft);display:grid;place-items:center}
+.cl{display:flex;gap:12px;align-items:center;padding:14px 0;border-top:1px solid var(--dv)}
+.cl .tx{flex:1}
+.wi{width:20px;height:20px;border-radius:10px;display:grid;place-items:center;font-size:11px;font-weight:600;flex:none}
+.wi.w{background:var(--amber-soft);color:var(--amber)}.wi.ok{background:var(--green-soft);color:var(--green)}
+.seg{display:inline-flex;background:var(--subtle);border:1px solid var(--dv);border-radius:8px;padding:3px}
+.seg button{padding:5px 12px;border-radius:6px;color:var(--t2)}
+.seg button.on{background:#fff;color:var(--t1);border:1px solid var(--bd);font-weight:500}
+.stat{background:var(--subtle);border-radius:8px;padding:16px}
+.stat .v{font-size:24px;line-height:32px;font-weight:600}
+.bar{height:6px;background:var(--neu-soft);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--blue);border-radius:3px;transition:width .4s}
+.route{border:1px solid var(--bd);border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:6px;background:#fff;text-align:left}
+.route.on{border:2px solid var(--blue);padding:19px}
+.num{width:24px;height:24px;border-radius:12px;background:var(--neu-soft);display:grid;place-items:center;font-size:12px;color:var(--t2);flex:none}
+.rt{width:100%;border-collapse:collapse}
+.rt th{font-size:12px;font-weight:500;color:var(--t2);text-align:left;padding:12px 16px;background:var(--subtle);border-bottom:1px solid var(--dv)}
+.rt td{padding:14px 16px;border-bottom:1px solid var(--dv);vertical-align:middle}
+.rt tr:last-child td{border-bottom:0}
+.filt{display:flex;gap:8px;flex-wrap:wrap}
+.fc{border:1px solid var(--bd);border-radius:18px;padding:6px 12px;background:#fff}
+.fc.on{background:var(--blue-soft);border-color:var(--blue);color:var(--blue)}
+.ob{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:48px 16px}
+.obc{width:720px;max-width:100%;background:#fff;border:1px solid var(--bd);border-radius:12px;padding:40px;margin-top:24px;display:flex;flex-direction:column;gap:20px}
+.og{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.oo{border:1px solid var(--bd);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:4px;text-align:left}
+.oo:hover{border-color:#9aa0a6}
+.oo.on{border:2px solid var(--blue);background:var(--blue-soft);padding:13px}
+.oo .h{display:flex;gap:10px;align-items:center;font-weight:500}
+.oo.on .h{color:var(--blue)}
+.kpi{border:1px solid var(--bd);border-radius:18px;padding:8px 15px}
+.kpi:hover{background:var(--subtle)}
+.kpi.on{background:var(--blue-soft);border-color:var(--blue);color:var(--blue)}
+.screens{position:fixed;right:16px;bottom:16px;z-index:80}
+.screens>button{background:#202124;color:#fff;border-radius:18px;padding:8px 14px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.screens .drop{bottom:calc(100% + 8px);top:auto;right:0;width:330px;max-height:70vh;overflow-y:auto}
+@media (max-width:1100px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:minmax(0,1fr)}.aside{position:static}}
+@media (max-width:860px){
+ .app{flex-direction:column}.side{width:auto;height:auto;position:static;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px}
+ .side .acct{width:auto;flex:1}.nav{flex-direction:row;flex-wrap:wrap;width:100%}.nav .h,.xr,.user{display:none}.ni{width:auto}
+ .main{padding:20px 16px}.ph{flex-wrap:wrap}.search{width:100%}.pair,.og{grid-template-columns:minmax(0,1fr)}
+ .panel{width:100vw}.routes{grid-template-columns:minmax(0,1fr)!important}.sims{grid-template-columns:minmax(0,1fr)!important}.obc{padding:24px}
+}
+@media (max-width:560px){.tiles{grid-template-columns:minmax(0,1fr)}.banner{flex-wrap:wrap}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="layer"></div>
+<input type="file" id="file" accept=".pdf,.jpg,.jpeg,.png,.heic,image/*,application/pdf" hidden>
+<script>
+{
+/* ---------- icons (from the Figma file) ---------- */
+const IC={
+logo:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect width="24" height="24" rx="6" fill="#1A73E8"/><path d="M7 15.5V12.5M12 15.5V8.5M17 15.5V10.5" stroke-width="2.2" stroke-linecap="round" stroke="white"/></svg>',
+cases:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3.5 3H12.5C13.33 3 14 3.67 14 4.5V11.5C14 12.33 13.33 13 12.5 13H3.5C2.67 13 2 12.33 2 11.5V4.5C2 3.67 2.67 3 3.5 3Z" stroke-width="1.4" stroke="currentColor"/><path d="M5 7H11M5 10H9" stroke-width="1.4" stroke-linecap="round" stroke="currentColor"/></svg>',
+evidence:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 2H12A1 1 0 0 1 13 3V13A1 1 0 0 1 12 14H4A1 1 0 0 1 3 13V3A1 1 0 0 1 4 2Z" stroke-width="1.4" stroke="currentColor"/><path d="M5 5.5H11M5 8H11M5 10.5H8" stroke-width="1.4" stroke-linecap="round" stroke="currentColor"/></svg>',
+health:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 8.5H4.5L6 5.5L8.5 11.5L10 8.5H14" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></svg>',
+team:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="6" cy="5" r="2.5" stroke-width="1.4" stroke="currentColor"/><path d="M1.5 13C1.5 10.8 3.5 9 6 9C8.5 9 10.5 10.8 10.5 13" stroke-width="1.4" stroke-linecap="round" stroke="currentColor"/><circle cx="11.5" cy="5.5" r="2" stroke-width="1.2" stroke="currentColor"/></svg>',
+search:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="4.5" stroke-width="1.5" stroke="#6B7075"/><path d="M10.5 10.5L14 14" stroke-width="1.5" stroke-linecap="round" stroke="#6B7075"/></svg>',
+alert:'<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8" fill="#B3261E"/><path d="M10 5.5V11M10 13.8V14.2" stroke-width="1.8" stroke-linecap="round" stroke="white"/></svg>',
+warn:'<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 2.5L18.5 17H1.5L10 2.5Z" fill="#8A5300" stroke="#8A5300" stroke-linejoin="round"/><path d="M10 8V11.8M10 14V14.3" stroke-width="1.8" stroke-linecap="round" stroke="white"/></svg>',
+warnc:'<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8" fill="#8A5300"/><path d="M10 5.5V11M10 13.8V14.2" stroke-width="1.8" stroke-linecap="round" stroke="white"/></svg>',
+img:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M5 2H19A3 3 0 0 1 22 5V19A3 3 0 0 1 19 22H5A3 3 0 0 1 2 19V5A3 3 0 0 1 5 2Z" stroke-width="1.3" stroke="#9AA0A6"/><circle cx="8" cy="8" r="2.5" stroke-width="1.2" stroke="#9AA0A6"/><path d="M2 17L8 11L12 15L15 12L22 19" stroke-width="1.2" stroke-linecap="round" stroke="#9AA0A6"/></svg>',
+img36:'<svg width="36" height="36" viewBox="0 0 24 24" fill="none"><path d="M5 2H19A3 3 0 0 1 22 5V19A3 3 0 0 1 19 22H5A3 3 0 0 1 2 19V5A3 3 0 0 1 5 2Z" stroke-width="1.1" stroke="#9AA0A6"/><circle cx="8" cy="8" r="2.5" stroke-width="1" stroke="#9AA0A6"/><path d="M2 17L8 11L12 15L15 12L22 19" stroke-width="1" stroke-linecap="round" stroke="#9AA0A6"/></svg>',
+doc:'<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M5 2.5H11.5L15 6V16.5A1 1 0 0 1 14 17.5H5A1 1 0 0 1 4 16.5V3.5A1 1 0 0 1 5 2.5Z" stroke="#9AA0A6" stroke-width="1.2"/><path d="M7 10H12M7 13H12" stroke="#9AA0A6" stroke-width="1.2" stroke-linecap="round"/></svg>',
+check:'<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.5L9.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+lock:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5" stroke="#5F6368" stroke-width="1.3"/><path d="M5.5 7V5.5a2.5 2.5 0 0 1 5 0V7" stroke="#5F6368" stroke-width="1.3"/></svg>'
+};
+const ck=(c='#fff')=>`<span style="color:${c};display:inline-flex">${IC.check}</span>`;
+const ext='<span aria-hidden="true">&nbsp;↗</span>';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tip=(label,text,cls='')=>`<span class="tip ${cls}" tabindex="0">${label}<span class="bub" role="tooltip">${text}</span></span>`;
+const ii='<span class="ii">i</span>', iib='<span class="ii b">i</span>';
+
+/* ---------- data ---------- */
+const OBJ=[['Sales','Purchases and revenue from ads'],['Leads','Sign-ups, enquiries and forms'],['Traffic','Visits to your site or app'],['Awareness','Reach and impressions']];
+const KPI=[['ROAS','return on ad spend'],['Cost per acquisition','cost per acquisition'],['Link clicks','link clicks'],['Reach','reach']];
+const ACC={
+ india:{key:'india',name:'HealthWave India',acct:'2384 1190 5521',bm:'7194 0281 6630',state:'disabled',
+  tiles:[['Account trust level','62/100','10 points lower this month','health'],['Rejections this month','9','4 more than your monthly average','rej'],['Appeal record','7 of 10 won','3 lost · select to filter cases','lost'],['Platform health','Moderate','Review times elevated in APAC','plat']]},
+ apac:{key:'apac',name:'HealthWave APAC',acct:'7731 4402 9018',bm:'7194 0281 6630',state:'expired'},
+ uae:{key:'uae',name:'HealthWave UAE',acct:'5520 8812 0457',bm:'7194 0281 6630',state:'clear',
+  tiles:[['Account trust level','91/100','Stable this month','health'],['Rejections this month','0','Down from 2 last month','rej'],['Appeal record','2 of 2 won','No open appeals','none'],['Platform health','Normal','Review times on track in MENA','plat']]}
+};
+ACC.apac.tiles=ACC.india.tiles;
+const POL_MIS='Health and wellness: misleading health claims';
+const TIPS=['Unrealistic outcomes, like “lose 10 kg in a week”','Before-and-after images','Unnecessary emojis or symbols in health claims'];
+const CASES=[
+{id:'gut',name:'Gut Balance Pro — Daily Ritual',acc:'HealthWave India',acct:'2384 1190 5521',camp:'Gut Claim Daily › Health Enthusiasts 25–45',status:'dis',sub:'Not yet acted on',pri:'High',rl:"Meta's reason",reason:"Health claim: 'supports liver health' implies a medical outcome",spend:18400,upd:'Jul 18',ud:718,adId:'AD-8821',metaId:'2384 1190 5521-0418',
+ pre:'Your daily ritual for digestive harmony. Our plant-based formula ',flag:'supports smooth digestion and liver health',post:' with clinically studied prebiotics and postbiotics.',
+ pol:POL_MIS,pold:'Health ads can’t imply a product treats a condition or improves a specific organ.',conf:'High',rej:'Jul 18',
+ why:'“Liver health” names an organ and implies the product improves how it works. Meta treats organ and function claims for supplements as misleading health claims.',
+ sugg:['formulated to support digestive comfort','part of your daily digestive routine','made with plant-based fibre and probiotics']},
+{id:'keto',name:'Keto Fast Track — 7 Day Reset',acc:'HealthWave India',acct:'2384 1190 5521',camp:'HealthWave Weight Loss › Diet Seekers 30–55',status:'lost',sub:'AP-1040',pri:'High',rl:"Meta's response",reason:'Rejected again: the ad still promises an unrealistic result',spend:8000,upd:'Jul 18',ud:718,adId:'AD-8790',metaId:'2384 1190 5521-0392',ticket:'META-8469102',
+ pre:'',flag:'Guaranteed to lose 5kg in 7 days',post:' with our clinically backed keto reset plan.',
+ pol:'Health and wellness: unrealistic outcomes',pold:'Ads can’t promise specific weight-loss results or timeframes.',conf:'High',rej:'Jul 12',
+ resp:'Rejected again: the ad still promises an unrealistic result.',respDate:'Jul 18',
+ why:'A guaranteed amount of weight in a fixed number of days is a promised outcome. Meta rejects specific weight-loss results or timeframes.',
+ sugg:['a structured 7-day keto plan to help you get started','your simple 7-day keto meal plan','a 7-day keto reset with recipes and guidance'],
+ hist:[['r','Disapproved by Meta','Jul 12 · Health and wellness: unrealistic outcomes'],['b','Appeal AP-1040 filed','Jul 13 · Ticket META-8469102 · 1 similar ad attached'],['r','Rejected again','Jul 18 · "The ad still promises an unrealistic result"'],['b','Waiting on you','Now · Edit, appeal again, swap creative or escalate']],histT:'Rejected Jul 12 → appealed Jul 13 → rejected again Jul 18'},
+{id:'imm',name:'Immunity Shield — Winter Pack',acc:'HealthWave APAC',acct:'7619 0442 1180',camp:'Immunity Shield Winter › Families 28–50',status:'dis',sub:'Not yet acted on',pri:'Medium',rl:'ClearCase analysis',reason:"Disease claim: 'prevents cold and flu' implies the product treats illness",spend:21000,upd:'Jul 14',ud:714,adId:'AD-8811',metaId:'7619 0442 1180-0207',days:6,
+ pre:'',flag:'Prevents cold and flu this winter',post:'. Vitamin C, Zinc and Elderberry in one daily tablet, made for Indian winters.',
+ bullets:['1000 mg Vitamin C','Zinc + Elderberry extract','60 tablets, 2-month pack'],shop:'Shop the winter pack: healthwave.in/immunity-shield (link shown as text)',
+ pol:POL_MIS,pold:'Health ads can’t claim a product prevents, treats or cures a disease.',conf:'Medium',rej:'Jul 14',
+ why:'”Prevents cold and flu” claims the product stops an illness. Meta treats prevention, treatment and cure claims for supplements as misleading health claims.',
+ sugg:['supports your immune system through winter','Vitamin C, Zinc and Elderberry for winter wellness','your daily winter wellness tablet']},
+{id:'skin',name:'Clear Skin 30-Day System',acc:'HealthWave India',acct:'2384 1190 5521',camp:'Clear Skin Launch › Skincare Buyers 18–34',status:'lost',sub:'AP-1042',pri:'Medium',rl:"Meta's response",reason:'No reason given by Meta',noReason:1,spend:12600,upd:'Jul 19',ud:719,adId:'AD-8804',metaId:'2384 1190 5521-0433',ticket:'META-8471230',
+ pre:'',flag:'Clearer skin in 30 days',post:', or your money back. Dermatologist-formulated to fight breakouts.',
+ pol:'Not stated by Meta',pold:'Meta rejected the appeal without naming a policy. ClearCase compared this ad with similar rejections to estimate a likely cause.',conf:'Low',rej:'Jul 13',
+ resp:'“Your ad still doesn’t comply with our Advertising Standards.” No reason or policy was given.',respDate:'Jul 19',
+ possible:'“Clearer skin in 30 days” may read as a guaranteed result',
+ why:'A visible result in a fixed timeframe can read as a guaranteed outcome. Meta did not confirm this.',
+ sugg:['a 30-day routine for your daily skincare','dermatologist-formulated for daily skincare','a gentle 30-day skincare system'],
+ hist:[['r','Disapproved by Meta','Jul 13 · No policy named'],['b','Appeal AP-1042 filed','Jul 14 · Ticket META-8471230'],['r','Rejected again','Jul 19 · No reason given by Meta'],['b','Waiting on you','Now · Ask an expert before a 2nd appeal']],histT:'Rejected Jul 13 → appealed Jul 14 → rejected again Jul 19'},
+{id:'fibre',name:'Daily Fibre Starter',acc:'HealthWave India',acct:'2384 1190 5521',camp:'Gut Claim Daily › Healthy Habits 25–44',status:'rev',sub:'AP-1043',pri:'—',rl:"Meta's reason",reason:"Health claim: 'improves digestive function' implies a medical outcome",spend:14200,upd:'Jul 18',ud:718.5,adId:'AD-8817',metaId:'2384 1190 5521-0425',ticket:'META-8472916',
+ pre:'A simple daily fibre blend that ',flag:'improves digestive function',post:' with plant-based ingredients.',
+ pol:POL_MIS,pold:'Health ads can’t imply a product treats a condition or improves a body function.',conf:'Medium',rej:'Jul 17',
+ tl:[['b','Disapproved by Meta','Jul 17 · Health claim: ‘improves digestive function’'],['b','Appeal AP-1043 submitted','Jul 18 · 2 similar ads attached as context'],['g','Waiting for Meta','Usually responds in 24–72 hours']],
+ sugg:['a simple daily fibre blend','made with plant-based fibre','part of your daily routine']},
+{id:'sleep',name:'SleepDeep Melatonin Complex',acc:'HealthWave Sleep',acct:'4872 6109 3364',camp:'WellnessFirst Sleep Series › Sleep-Deprived Adults 25–50',status:'won',sub:'AP-1037',pri:'—',rl:"Meta's response",reason:'Approved after manual review: the ad meets advertising policies',spend:0,upd:'Jul 16',ud:716,adId:'AD-8752',metaId:'4872 6109 3364-0112',
+ pre:'',flag:'Treats insomnia and sleep disorders',post:' naturally. 5mg melatonin with L-Theanine and Magnesium Glycinate.',
+ pol:POL_MIS,pold:'Health ads can’t claim to treat or cure a medical condition.',conf:'Medium',rej:'Jul 11',
+ tl:[['b','Disapproved by Meta','Jul 11 · Medical claim: ‘treats insomnia’'],['b','Appeal AP-1037 submitted','Jul 14 · Ticket META-8451877'],['b','Meta’s response','Jul 16 · Approved after manual review']]}
+];
+const SIM=[{k:'N',n:'NutriShield India',q:'“supports your immune defences all winter”',s:'Running since 4 Apr 2026 · India'},{k:'W',n:'WellnessCo India',q:'“helps your body fight seasonal sniffles”',s:'Running since 12 Jun 2026 · India'},{k:'F',n:'FloraGut Wellness',q:'“your daily shield against winter chills”',s:'Running since 28 Mar 2026 · India'}];
+const EVID=[
+ {t:'sim',n:'NutriShield India',d:'“supports your immune defences all winter”',ty:'Similar ad',u:'AP-1044 · Immunity Shield',o:['w','In review'],a:'Jul 20'},
+ {t:'sim',n:'WellnessCo India',d:'“helps your body fight seasonal sniffles”',ty:'Similar ad',u:'AP-1044 · Immunity Shield',o:['w','In review'],a:'Jul 20'},
+ {t:'sim',n:'FloraGut Wellness',d:'“gentle on digestion, every single day”',ty:'Similar ad',u:'AP-1043 · Daily Fibre Starter',o:['w','In review'],a:'Jul 18'},
+ {t:'sim',n:'NightCalm Naturals',d:'“helps you wind down at night”',ty:'Similar ad',u:'AP-1037 · SleepDeep Melatonin',o:['s','Won'],a:'Jul 14'},
+ {t:'doc',n:'GST certificate',d:'HealthWave Pvt Ltd · Business Manager document',ty:'Document',u:'Account recovery · HealthWave India',o:['s','Verified'],a:'Jul 19'},
+ {t:'pol',n:'Policy reference',d:'Health and wellness: misleading health claims',ty:'Policy',u:'4 cases',o:null,a:'Jul 12'}];
+const CHECKS=[['Landing page text','healthwave.in/immunity-shield says “helps support immunity”. No prevention or cure wording found.'],['Text inside the image or video','The pack shot reads “Winter Pack · 60 tablets”. No claims found in the image.'],['Video audio and captions','No video on this ad.'],['Product page wording','The product page repeats “prevents cold and flu”. Change it there too, or Meta may flag it again.']];
+
+/* ---------- state ---------- */
+const S={acc:'india',obj:'Sales',kpi:'ROAS',tab:'need',q:'',search:'',filterLost:false,loading:false,sel:null,panel:null,menu:null,overlay:null,
+ apacFixed:false,risk:false,justSynced:false,snoozed:new Set(),reviews:2,
+ edit:null,ap:null,rec:{range:30,pan:'todo',panFile:'',route:'human',act:[['Jul 20, 10:42','Identity document verified'],['Jul 20, 09:55','GST certificate uploaded'],['Jul 20, 09:40','Recovery started']]},
+ ev:{f:'all',q:''},exp:{fmt:'csv'},xr:{case:'imm',note:''}};
+const acc=()=>ACC[S.acc];
+const accState=()=>S.acc==='india'?(S.risk?'risk':'disabled'):S.acc==='apac'?(S.apacFixed?'live':'expired'):'clear';
+const byId=id=>CASES.find(c=>c.id===id);
+const visibleCases=()=>S.acc==='uae'?[]:CASES.filter(c=>!S.snoozed.has(c.id));
+const rupee=n=>n?'₹'+n.toLocaleString('en-IN')+'/day':'—';
+const isNeed=c=>c.status==='dis'||c.status==='lost';
+const STAT={dis:['c-d','Disapproved'],lost:['c-d','Appeal lost'],rev:['c-w','Appeal in review'],edrev:['c-w','Edited · in review'],won:['c-s','Appeal won'],res:['c-n','Marked resolved']};
+const priChip=p=>p==='High'?'<span class="chip c-d">High</span>':p==='Medium'?'<span class="chip c-w">Medium</span>':'<span class="muted">—</span>';
+const confChip=c=>`<span class="chip ${c==='High'?'c-s':c==='Medium'?'c-w':'c-w'}">${c}</span>`;
+const prow=v=>v==='High'?0:v==='Medium'?1:2;
+
+/* ---------- toast ---------- */
+let tT;
+function toast(msg){const l=document.getElementById('toast');if(l)l.remove();clearTimeout(tT);
+ const d=document.createElement('div');d.className='toast';d.id='toast';d.setAttribute('role','status');d.innerHTML=`<span class="tck">${ck()}</span><span>${esc(msg)}</span>`;
+ document.body.appendChild(d);tT=setTimeout(()=>d.remove(),3400)}
+const META_TOAST='Opens on Meta in a new tab · outside this prototype';
+
+/* ---------- shell ---------- */
+function sidebar(active){const a=acc();const n=visibleCases().length;
+ return `<aside class="side">
+ <div class="logo">${IC.logo}<span>ClearCase</span></div>
+ <div style="position:relative;width:100%"><button class="acct" data-act="switcher" aria-haspopup="menu"><span class="av">HW</span><span style="flex:1;display:flex;flex-direction:column;gap:2px"><span class="strong">${a.name}</span><span class="cap">Ad account ${a.acct}</span></span><span class="muted">⌄</span></button>${S.menu==='switcher'?switcherMenu():''}</div>
+ <nav class="nav"><div class="h">WORKSPACE</div>
+ <button class="ni ${active==='cases'?'on':''}" data-go="cases">${IC.cases}<span>Cases</span><span class="chip ${active==='cases'?'c-i':'c-n'}">${n}</span></button>
+ <button class="ni ${active==='evidence'?'on':''}" data-go="evidence">${IC.evidence}<span>Evidence library</span><span class="chip ${active==='evidence'?'c-i':'c-n'}">6</span></button>
+ <button class="ni ${active==='health'?'on':''}" data-go="recovery">${IC.health}<span>Account health</span></button>
+ <button class="ni" data-act="team">${IC.team}<span>Team</span></button></nav>
+ <div class="xr"><span class="strong">Expert review</span><span class="cap" style="color:var(--t2)">Need a second pair of eyes on an appeal?</span><button class="lnk" data-act="expert">Request review</button></div>
+ <div class="user"><span class="av dk">RM</span><span style="display:flex;flex-direction:column;gap:2px"><span class="strong">Riya M.</span><span class="cap">Performance marketer</span></span></div>
+ </aside>`}
+function switcherMenu(){const sub={india:'2384 1190 5521 · Disabled · 6 cases',apac:'7731 4402 9018 · '+(S.apacFixed?'Live syncing':'Connection expired'),uae:'5520 8812 0457 · No rejections'};
+ return `<div class="drop" role="menu" style="width:240px;left:0"><div class="lbl" style="font-size:11px">AD ACCOUNTS · HEALTHWAVE BUSINESS</div>
+ ${Object.values(ACC).map(a=>`<button class="opt" role="menuitem" data-acc="${a.key}" style="display:flex;justify-content:space-between;align-items:center"><span><span style="display:block">${a.name}</span><span class="cap">${sub[a.key]}</span></span>${S.acc===a.key?ck('#1a73e8'):''}</button>`).join('')}
+ <div class="sep"></div><button class="opt" data-act="meta">+ Connect another ad account</button></div>`}
+
+/* ---------- cases ---------- */
+function casesView(){const a=acc(),st=accState(),L=S.loading;
+ const subline=L?`${a.name} · Syncing with Meta…`:st==='expired'?`${a.name} · Last synced Jul 19, 09:12`:S.justSynced?`${a.name} · Updated just now`:`${a.name} · Updated Jul 20, 2026`;
+ let banner='';
+ if(!L&&st==='disabled')banner=`<div class="banner b-red">${IC.alert}<div class="tx"><p class="h">Ad account disabled: ${a.name} · ${a.acct}</p><p class="d">Ads in this account stopped running 4h 22m ago. See why it was disabled and start recovery.</p></div><button class="btn" data-go="recovery">View recovery options</button></div>`;
+ if(!L&&st==='risk')banner=`<div class="banner b-amb">${IC.warn}<div class="tx"><p class="h">Account at risk: ${a.name} · ${a.acct}</p><p class="d">9 rejections in 30 days and 2 admins without two-factor. Fixing these lowers the chance of the account being disabled.</p></div><button class="btn" data-go="recovery">See what to fix</button></div>`;
+ if(!L&&st==='expired')banner=`<div class="banner b-amb">${IC.warnc}<div class="tx"><p class="h">Meta connection expired for ${a.name}</p><p class="d">ClearCase can’t read this account since Jul 19, 09:12, so the cases below may be out of date. Reconnect to resume live syncing.</p></div><button class="btn" data-act="reconnect">Reconnect Meta</button></div>`;
+ const tiles=a.tiles.map(t=>{const sel=S.filterLost&&t[3]==='lost';
+  return `<button class="tile ${sel?'sel':''}" data-tile="${t[3]}" ${L?'disabled':''}><span class="k">${t[0]}</span><span class="v">${L?'—':t[1]}</span><span class="s">${L?'Loading…':t[2]}</span></button>`}).join('');
+ return `<div class="ph"><div class="t"><h1>Cases</h1><p class="sec">${subline}</p>
+  <button class="pill" data-go="onboarding" title="Change campaign goals">Prioritised for <b>${S.obj}</b> campaigns · <b>${S.kpi}</b></button></div>
+  <div class="search">${IC.search}<input id="q" type="search" placeholder="Search ads or campaigns" value="${esc(S.q)}" autocomplete="off" aria-label="Search ads or campaigns"><div id="sugg"></div></div>
+  <button class="btn" data-act="export">Export</button></div>
+  ${banner}<div class="tiles">${tiles}</div>${tableCard()}`}
+function tabCounts(){const v=visibleCases();return{all:v.length,need:v.filter(isNeed).length,rev:v.filter(c=>c.status==='rev'||c.status==='edrev').length,res:v.filter(c=>c.status==='won'||c.status==='res').length}}
+function rowsFor(){let v=visibleCases();
+ if(S.filterLost)v=v.filter(c=>c.status==='lost');
+ else if(S.tab==='need')v=v.filter(isNeed).sort((a,b)=>prow(a.pri)-prow(b.pri)||b.spend-a.spend);
+ else if(S.tab==='rev')v=v.filter(c=>c.status==='rev'||c.status==='edrev');
+ else if(S.tab==='res')v=v.filter(c=>c.status==='won'||c.status==='res');
+ else v=[...v].sort((a,b)=>b.ud-a.ud);
+ if(S.search){const q=S.search.toLowerCase();v=v.filter(c=>(c.name+' '+c.camp+' '+c.adId+' '+c.acc).toLowerCase().includes(q))}
+ return v}
+function tableCard(){const st=accState(),L=S.loading,cnt=tabCounts(),dim=st==='expired';
+ const tabs=[['all','All'],['need','Needs action'],['rev','In review'],['res','Resolved']].map(([k,l])=>{const on=!S.filterLost&&S.tab===k;return `<button class="tab ${on?'on':''}" data-tab="${k}" role="tab" aria-selected="${on}">${l}<span class="chip ${on?'c-i':'c-n'}">${cnt[k]}</span></button>`}).join('');
+ const sync=L?'<span class="dot"></span>Syncing cases…':dim?'<span class="dot" style="background:#8a5300"></span>Not syncing · last synced Jul 19':'<span class="dot"></span>Live syncing with Meta';
+ const head=`<div class="tr th"><span class="w56">Creative</span><span class="w184">Ad</span><span class="w148">Status</span><span class="w80">${tip('Priority '+ii,'Set from your campaign goal and the spend on hold. High means act today.')}</span><span class="fx">Reason</span><span class="w112" style="display:flex;justify-content:flex-end">${tip('Spend on hold '+ii,'Daily budget that can’t run while the ad is rejected. It stays in your Meta balance — it isn’t lost.','r')}</span><span class="w64">Updated</span><span class="w120"></span></div>`;
+ let body='',foot='';
+ const pager='<button class="btn" data-act="prev">← Prev</button><button class="btn" data-act="next">Next →</button>';
+ if(L){body=[0,1,2,3].map(i=>`<div class="tr row" style="cursor:default"><span class="thumb"></span><span class="w184" style="display:flex;flex-direction:column;gap:8px"><i class="sk" style="width:${130-i*4}px"></i><i class="sk" style="width:84px;height:10px"></i></span><i class="sk w80" style="height:22px"></i><i class="sk" style="width:40px;height:22px"></i><i class="sk fx" style="max-width:170px"></i><i class="sk" style="width:70px"></i><i class="sk" style="width:36px"></i></div>`).join('');
+  foot=`<div class="foot"><p>Fetching the latest decisions from Meta — usually a few seconds</p>${pager}</div>`}
+ else if(S.acc==='uae'){body=`<div class="empty"><span class="ic">${ck('#5f6368')}</span><h3>You’re all clear</h3><p class="sec">Every ad in HealthWave UAE is running. ClearCase checks Meta every few minutes and will list new rejections here, with the likely trigger.</p><button class="btn" data-act="switcher" style="margin-top:8px">Switch account</button></div>`}
+ else{const rows=rowsFor();
+  if(!rows.length&&S.search){body=`<div class="empty"><span class="ic">${IC.search}</span><h3>No cases match “${esc(S.search)}”</h3><p class="sec">Search looks at ad names, campaign names and ad IDs in ${acc().name}. If this ad runs in another country’s account, switch accounts to find it.</p><div style="display:flex;gap:12px;align-items:center;margin-top:8px"><button class="btn" data-act="clearq">Clear search</button><button class="lnk" data-act="switcher">Switch account</button></div></div>`;foot=`<div class="foot"><p>0 results in ${acc().name}</p>${pager}</div>`}
+  else if(!rows.length){body=`<div class="empty"><span class="ic">${ck('#5f6368')}</span><h3>Nothing here</h3><p class="sec">No cases in this tab right now.</p></div>`}
+  else{body=rows.map(rowHtml).join('');
+   const n=rows.length,tot=cnt.all;
+   const txt=S.search?`${n} result${n>1?'s':''} for “${esc(S.search)}” · <button class="lnk" data-act="clearq">Clear search</button>`:S.filterLost?`Showing ${n} lost appeals · <button class="lnk" data-act="unfilter">Clear filter</button>`:dim?`Showing ${n} of ${tot} cases from the last sync · may be out of date`:S.tab==='need'?`Showing ${n} of ${tot} cases · sorted by priority, then spend on hold`:S.tab==='rev'?`Showing ${n} case${n>1?'s':''} in review · ClearCase checks Meta for a reply every hour`:S.tab==='res'?`Showing ${n} resolved case${n>1?'s':''} from the last 30 days`:`Showing ${n} of ${tot} cases · most recently updated first`;
+   const sn=S.snoozed.size?` · ${S.snoozed.size} snoozed <button class="lnk" data-act="unsnooze">Undo</button>`:'';
+   foot=`<div class="foot"><p>${txt}${sn}</p>${pager}</div>`}}
+ return `<div class="card"><div class="tabs" role="tablist">${tabs}<div class="sync">${sync}</div></div><div class="tw"><div class="tbl">${head}${body}</div></div>${foot}</div>`}
+function rowHtml(c){const st=STAT[c.status],dim=accState()==='expired';
+ const action=c.status==='dis'?'Fix or appeal':c.status==='lost'?'Next steps':(c.status==='rev'||c.status==='edrev')?'Track':'';
+ return `<div class="tr row ${S.sel===c.id?'sel':''} ${dim?'dim':''}" data-open="${c.id}" tabindex="0" role="button" aria-label="${esc(c.name)}">
+ <span class="thumb">${IC.img}</span>
+ <span class="w184" style="display:flex;flex-direction:column;gap:2px"><span class="strong">${c.name}</span><span class="sec muted">${c.acc}</span></span>
+ <span class="w148" style="display:flex;flex-direction:column;gap:4px;align-items:flex-start"><span class="chip ${st[0]}">${st[1]}</span><span class="cap">${c.sub}</span></span>
+ <span class="w80">${priChip(c.pri)}</span>
+ <span class="fx" style="display:flex;flex-direction:column;gap:2px"><span class="cap">${c.rl}</span><span ${c.noReason?'class="muted"':''}>${esc(c.reason)}</span></span>
+ <span class="w112">${rupee(c.status==='won'||c.status==='res'?0:c.spend)}</span>
+ <span class="w64 sec">${c.upd}</span>
+ <span class="w120 act">${action?`<button class="lnk" data-open="${c.id}">${action}</button>`:''}<span style="position:relative"><button class="more" data-menu="${c.id}" aria-label="More actions" aria-haspopup="menu">⋯</button>${S.menu===c.id?rowMenu(c):''}</span></span></div>`}
+function rowMenu(c){return `<div class="drop" role="menu" style="right:0;width:200px;left:auto">
+ <button class="opt" data-mi="view" data-id="${c.id}">View case details</button><button class="opt" data-mi="copy" data-id="${c.id}">Copy ad ID</button>
+ ${isNeed(c)?`<button class="opt" data-mi="snooze" data-id="${c.id}">Snooze for 7 days</button><button class="opt" data-mi="resolve" data-id="${c.id}">Mark as resolved</button>`:''}
+ ${c.hist?`<button class="opt" data-mi="hist" data-id="${c.id}">Case history</button>`:''}
+ <a class="opt" style="color:var(--t1)" data-act="metalink" href="https://adsmanager.facebook.com/" target="_blank" rel="noopener">Open in Meta Ads Manager ↗</a></div>`}
+function suggestions(){const q=S.q.trim();if(!q)return '';const ql=q.toLowerCase();
+ let m=visibleCases().filter(c=>(c.name+' '+c.camp+' '+c.adId).toLowerCase().includes(ql));
+ const recent=!m.length;if(recent)m=['imm','gut','keto'].map(byId).filter(c=>visibleCases().includes(c));
+ return `<div class="drop" style="width:244px;right:0;left:auto"><div class="lbl" style="font-size:11px">${recent?'RECENT CASES':'MATCHING CASES'}</div>
+ ${m.slice(0,4).map(c=>`<button class="opt" data-open="${c.id}"><span style="display:block">${c.name}</span><span class="cap">${c.acc} · ${STAT[c.status][1]}</span></button>`).join('')}
+ <div class="sep"></div><button class="opt" data-act="dosearch"><span style="display:block">Search for “${esc(q)}”</span><span class="cap">Ad names, campaigns and ad IDs</span></button></div>`}
+
+/* ---------- side panel ---------- */
+function copyHtml(c,cls=''){return `${esc(c.pre)}<span class="flag ${cls}">${esc(c.flag)}</span>${esc(c.post)}`}
+function panelHtml(c){const st=STAT[c.status];
+ const ticket=c.status==='lost'?` · Ticket ${c.ticket}`:'';
+ let h=`<div class="hero">${IC.img36}</div>
+ <div style="display:flex;flex-direction:column;gap:4px"><h2>${c.name}</h2><p class="sec">${c.camp}</p><p class="sec">${c.acc} · Ad account ${c.acct}</p>
+ <p style="display:flex;gap:8px;align-items:center;margin-top:4px"><span class="chip ${st[0]}">${st[1]}</span><span class="sec">${c.status==='dis'?'Not yet acted on':c.sub+ticket}</span></p></div>
+ <div style="display:flex;flex-direction:column;gap:6px"><span class="lbl">AD COPY</span><p>${c.edited?esc(c.pre)+'<span style="color:var(--green)">'+esc(c.edited)+'</span>'+esc(c.post):copyHtml(c,c.conf==='Low'?'amb':'')}</p></div>
+ <div><div class="kv"><span>${tip('Spend on hold '+ii,'Daily budget that can’t run while the ad is rejected. It stays in your Meta balance — it isn’t lost.')}</span><span>${rupee(c.status==='won'||c.status==='res'?0:c.spend)}</span></div>
+ <div class="kv" style="align-items:flex-start"><span>Policy</span><span style="display:flex;flex-direction:column;gap:4px;align-items:flex-end;max-width:260px"><span class="strong">${c.pol}</span><span class="sec">${c.pold}</span><a href="https://transparency.meta.com/policies/ad-standards/" target="_blank" rel="noopener" class="strong">View full policy</a></span></div>
+ <div class="kv"><span>${tip('Confidence '+ii,'How sure ClearCase is about the trigger. High: edit first. Medium: an appeal is reasonable. Low: ask an expert.')}</span><span>${confChip(c.conf)}</span></div>
+ <div class="kv"><span>Rejected</span><span>${c.rej}</span></div></div>`;
+ if(c.possible)h+=`<div class="box red"><span class="lbl">POSSIBLE TRIGGER · LOW CONFIDENCE</span><span class="v">${c.possible}</span></div>`;
+ else h+=`<div class="box red"><span class="lbl">FLAGGED PHRASE</span><span class="v">"${c.flag}"</span></div>`;
+ if(c.status==='dis'){const rec=c.conf==='High';
+  h+=`<p class="sec">Rejected by Meta on ${c.rej} · no action taken yet</p><h3>How do you want to resolve this?</h3>
+  <button class="opt-card ${rec?'rec':''}" data-act="edit" data-id="${c.id}"><span style="display:flex;justify-content:space-between;align-items:center"><span class="strong" style="font-size:15px">Edit ad</span>${rec?'<span class="recb">Recommended</span>':''}</span><span class="sec">Fix the flagged copy and resubmit. Fastest path.</span>${rec?'<span class="cap" style="color:#e8f0fe">High confidence: the flagged phrase is very likely the cause.</span>':''}</button>
+  <button class="opt-card ${rec?'':'rec'}" data-act="appeal" data-id="${c.id}"><span style="display:flex;justify-content:space-between;align-items:center"><span class="strong" style="font-size:15px">Appeal disapproval</span>${rec?'':'<span class="recb">Recommended</span>'}</span><span class="sec">Diagnose · gather evidence · draft appeal. Choose this if you believe the copy complies.</span>${rec?'':'<span class="cap" style="color:#e8f0fe">Medium confidence: the phrase sits near the policy line.</span>'}</button>`}
+ if(c.status==='lost'){
+  h+=`<div class="box red"><span class="lbl">META'S RESPONSE · ${c.respDate.toUpperCase()}</span><span class="v">${c.resp}</span></div>
+  <button class="lnk" data-act="hist" data-id="${c.id}" style="align-self:flex-start">Show case history ↓</button><h3>What you can do next</h3>
+  <div style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn pri" style="flex:1" data-act="edit" data-id="${c.id}">Edit ad and relaunch</button><button class="btn" style="flex:1" data-act="appeal" data-id="${c.id}">Appeal again (2nd appeal)</button></div>
+  <p class="cap">${c.conf==='Low'?'The cause is uncertain, so ClearCase won’t recommend one path. Ask an expert before a 2nd appeal — another loss can lower account trust.':'Editing uses Meta’s response to suggest new copy. A 2nd appeal starts from your previous draft.'}</p>
+  ${c.conf==='Low'?`<button class="lnk" style="align-self:flex-start" data-act="expert" data-id="${c.id}">Ask an expert</button>`:''}
+  <button class="lnk" style="align-self:flex-start" data-act="backup">Swap in a backup creative</button>
+  <button class="lnk" style="align-self:flex-start" data-act="partner">Escalate to a Meta partner</button>`}
+ if(c.status==='rev'||c.status==='edrev'){
+  h+=`<h3>Case timeline</h3><div class="tl">${c.tl.map(t=>`<div><span class="b ${t[0]}"></span><span><span class="strong" style="display:block">${t[1]}</span><span class="sec">${t[2]}</span></span></div>`).join('')}</div>
+  ${c.ticket?`<div class="box gry"><span class="lbl">META SUPPORT TICKET</span><span class="strong">${c.ticket}</span><span class="cap">ClearCase checks this ticket for Meta’s reply.</span></div>`:''}
+  ${c.status==='rev'?`<button class="lnk" style="align-self:flex-start" data-act="edit" data-id="${c.id}">Edit ad instead</button>`:''}`}
+ if(c.status==='won'){
+  h+=`<div class="box grn"><span style="color:var(--green);font-weight:500">Appeal won on Jul 16</span><span class="sec" style="color:var(--t1)">The ad is live again with its original copy.</span></div>
+  <h3>Case timeline</h3><div class="tl">${c.tl.map(t=>`<div><span class="b ${t[0]}"></span><span><span class="strong" style="display:block">${t[1]}</span><span class="sec">${t[2]}</span></span></div>`).join('')}</div>
+  <div class="box gry"><span class="lbl">WHAT WORKED</span><span>Appeal approved after manual review. Saved to your evidence library for similar cases.</span></div>
+  <a class="btn" href="https://adsmanager.facebook.com/" target="_blank" rel="noopener">Open in Meta Ads Manager</a>`}
+ if(c.status==='res')h+=`<div class="box gry"><span class="strong">Marked as resolved</span><span class="sec">You closed this case. ClearCase will reopen it if Meta rejects the ad again.</span><button class="lnk" style="align-self:flex-start" data-act="reopen" data-id="${c.id}">Reopen case</button></div>`;
+ return `<aside class="panel" role="dialog" aria-label="Case details"><div class="hd"><h3>Case details</h3><button class="x" data-act="closepanel" aria-label="Close">✕</button></div><div class="bd">${h}</div></aside>`}
+
+/* ---------- modals ---------- */
+function modal(inner,cls=''){return `<div class="scrim" data-act="scrim"><div class="modal ${cls}" role="dialog" aria-modal="true">${inner}</div></div>`}
+function editModal(){const E=S.edit,c=byId(E.id);const val=E.val;
+ return modal(`<div style="display:flex;justify-content:space-between;align-items:flex-start;padding:24px 24px 16px;border-bottom:1px solid var(--dv)"><div><h2>Edit ad</h2><p class="sec" style="margin-top:4px">${c.name} · Ad ID ${c.adId}</p></div><button class="x" data-act="close" aria-label="Close">✕</button></div>
+ <div class="mb">
+ <div class="box red"><span class="lbl">FLAGGED BY META</span><span class="v">"${c.flag}"</span><span class="cap" style="color:var(--t2)">${c.pol}</span></div>
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><label for="edv" class="strong">Replacement copy</label><button class="cap" style="color:var(--blue)" data-act="nextsugg">ClearCase suggestion ${E.i+1} of 3 · try another ↻</button></div>
+ <input id="edv" class="fld" value="${esc(val)}" style="border:2px solid var(--blue);padding:11px 15px">
+ <p class="cap" style="margin-top:-8px">Describe what the product is or contains. Avoid implying it treats, cures or improves a specific organ.</p>
+ <div class="box gry"><span class="lbl">CHANGE PREVIEW</span><span style="display:flex;gap:20px"><span class="sec" style="width:40px">Before</span><span style="color:var(--red);text-decoration:line-through">${c.flag}</span></span><span style="display:flex;gap:20px"><span class="sec" style="width:40px">After</span><span id="edafter" style="color:var(--green);font-weight:500">${esc(val)}</span></span></div>
+ <div class="card" style="padding:16px"><button class="chk ${E.tips?'op':''}" data-act="tips" aria-expanded="${E.tips}"><span class="strong">Avoid this next time</span><span class="cv">⌄</span></button>
+ ${E.tips?`<ul class="bl">${TIPS.map(t=>`<li>${t}</li>`).join('')}</ul><a href="https://www.facebook.com/ads/library/" target="_blank" rel="noopener" class="strong">See how similar brands phrase this in the Meta Ad Library${ext}</a>`:''}</div>
+ </div>
+ <div style="background:var(--subtle);border-top:1px solid var(--dv);padding:16px 24px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><button class="btn" data-act="close">Cancel</button><span style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><button class="btn pri" id="edgo" data-act="editconfirm" ${val.trim()?'':'disabled'}>Update ad copy</button><span class="cap">This edits the live ad directly. No appeal is filed.</span></span></div>`,'wide')}
+function confirmModal(){const E=S.edit,c=byId(E.id);
+ return modal(`<div class="mb"><h2>Update the live ad?</h2><p class="sec">This replaces the ad copy for ${c.name} in Meta Ads Manager and sends it for review again. It does not file an appeal.</p>
+ <div class="box gry"><span style="color:var(--red);font-size:13px">Removed: “${c.flag}”</span><span style="color:var(--green);font-size:13px">Added: “${esc(E.val)}”</span></div>
+ <p class="cap">Meta usually reviews edited ads within 24 hours. You can undo the edit from Ads Manager.</p></div>
+ <div class="mf"><button class="btn" data-act="backedit">Cancel</button><button class="btn pri" data-act="editdo">Update ad copy</button></div>`)}
+function successModal(){const E=S.edit;
+ return modal(`<div class="mb" style="align-items:center;text-align:center;padding:32px 40px"><span style="width:48px;height:48px;border-radius:24px;background:var(--green-soft);display:grid;place-items:center;transform:scale(1.6)">${ck('#137333')}</span><h2 style="margin-top:8px">Ad copy updated</h2>
+ <p class="sec" style="font-size:14px;line-height:20px">New copy: “${esc(E.val)}”. Meta usually reviews edited ads within 24 hours. This case moves to In review, and ClearCase will tell you when Meta responds.</p>
+ <div style="display:flex;gap:12px;margin-top:6px"><button class="btn" data-act="viewcase" data-id="${E.id}">View case</button><button class="btn pri" data-act="close">Done</button></div></div>`,'')}
+function expertModal(){const opts=CASES.filter(c=>c.status!=='won');
+ return modal(`<div class="mb"><h2>Request an expert review</h2><p class="sec">A ClearCase partner who handles Meta appeals every day will check your case and reply within 1 business day.</p>
+ <label class="strong" for="xrc" style="font-size:13px">Case</label><select id="xrc" class="fld">${opts.map(c=>`<option value="${c.id}" ${S.xr.case===c.id?'selected':''}>${c.name}</option>`).join('')}</select>
+ <label class="strong" for="xrn" style="font-size:13px">What should the expert look at?</label><textarea id="xrn" class="fld" rows="3" placeholder="e.g. Is a 2nd appeal worth it, or should we edit the claim?">${esc(S.xr.note)}</textarea>
+ <p class="cap">${S.reviews} free review${S.reviews===1?'':'s'} left this month · Your ad account stays read-only</p></div>
+ <div class="mf"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="xrsend" ${S.reviews?'':'disabled'}>Send request</button></div>`)}
+function exportModal(){const f=S.exp.fmt;
+ return modal(`<div class="mb"><h2>Export cases</h2><p class="sec">Choose a format. Exports include the ad, status, Meta’s reason and ClearCase’s analysis.</p>
+ <button class="radio ${f==='csv'?'on':''}" data-fmt="csv"><span class="rd"></span><span><span class="strong" style="display:block">CSV spreadsheet</span><span class="cap">All ${visibleCases().length} cases in ${acc().name}</span></span></button>
+ <button class="radio ${f==='pdf'?'on':''}" data-fmt="pdf"><span class="rd"></span><span><span class="strong" style="display:block">PDF case file</span><span class="cap">Formatted for Meta support or your client</span></span></button></div>
+ <div class="mf"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="exportdo">Export</button></div>`)}
+function reconnectModal(){return modal(`<div class="mb"><h2>Reconnect Meta for HealthWave APAC</h2><p class="sec">Meta ends connections after 60 days or when an admin changes. ClearCase only asks for read-only access.</p>
+ <p style="display:flex;gap:10px;align-items:center">${ck('#137333')}Read ad status and rejection reasons</p><p style="display:flex;gap:10px;align-items:center">${ck('#137333')}Read appeal outcomes and ticket IDs</p><p style="display:flex;gap:10px;align-items:center"><span class="muted" style="width:12px;text-align:center">✕</span>No permission to edit, pause or spend on your ads</p></div>
+ <div class="mf"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="reconnectdo">Continue with Facebook</button></div>`)}
+function histModal(c){return modal(`<div class="mb"><h2>Case history · ${c.name}</h2><div class="tl" style="gap:14px">${c.hist.map(t=>`<div><span class="b ${t[0]}" style="width:7px;height:7px;margin-top:6px"></span><span><span style="display:block">${t[1]}</span><span class="cap" style="color:var(--t2)">${t[2]}</span></span></div>`).join('')}</div></div>
+ <div class="mf"><button class="btn" data-act="close">Close</button></div>`)}
+
+/* ---------- appeal flow ---------- */
+const STEPS=['Review case','Diagnosis','Similar ads','Prepare appeal','Track outcome'];
+function newAppeal(id){const c=byId(id);return{id,step:1,pos:id==='imm'?'The ad describes immune support from vitamins, not prevention or cure of an illness. We can reword “prevents” if needed.':'',phrase:false,policy:true,checks:new Set(),att:{N:true,W:true,F:false},pref:'Email',prefOpen:false,email:'riya@healthwave.in',phone:'+91 98765 43210',ticket:'',draft:null,edited:false,saved:'10:08',submitted:false,apId:id==='imm'?'AP-1044':id==='gut'?'AP-1045':id==='keto'?'AP-1046':'AP-1047'}}
+function attachedNames(){const A=S.ap.att;return SIM.filter(s=>A[s.k]).map(s=>s.n)}
+function genDraft(){const A=S.ap,c=byId(A.id),n=attachedNames();
+ const ctx=n.length?`\n\nFor context, similar wording is currently running in approved ads from ${n.length>1?n.slice(0,-1).join(', ')+' and '+n.at(-1):n[0]} (attached).`:'';
+ const pref=A.pref.toLowerCase();
+ return `Hello Meta review team,\n\nWe’re requesting a review of the rejection of our ad “${c.name}” (Ad ID ${c.adId}, ad account ${c.acct}, Business Manager 7194 0281 6630) under ${c.pol==='Not stated by Meta'?'your Advertising Standards':c.pol}.\n\n${c.id==='imm'?'The ad describes a vitamin supplement that supports the immune system. It doesn’t claim to diagnose, treat or cure an illness. If “prevents cold and flu” is the concern, we’re happy to change it to “supports your immune system through winter”.':`The ad describes what the product contains and how it fits into a daily routine. If “${c.flag}” is the concern, we’re happy to reword it.`}${ctx}\n\nCould you review this manually and tell us which element doesn’t meet policy, if any? You can reach me at ${A.email} or ${A.phone} (${pref} preferred).\n\nThank you,\nRiya M., HealthWave`}
+function words(s){return (s.trim().match(/\S+/g)||[]).length}
+function appealView(){const A=S.ap,c=byId(A.id),st=A.submitted?STAT.rev:STAT[c.status]||STAT.dis;
+ const stepper=STEPS.map((s,i)=>{const n=i+1,ok=n<A.step||(A.submitted&&n<5),on=n===A.step;const can=ok&&!A.submitted;
+  return `${i?`<span class="ln ${n<=A.step?'ok':''}"></span>`:''}<${can?'button':'span'} class="st ${on?'on':ok?'ok':''}" ${can?`data-step="${n}"`:''}><span class="n">${ok?ck():n}</span><span>${s}</span></${can?'button':'span'}>`}).join('');
+ const head=`<div style="display:flex;flex-direction:column;gap:8px"><button class="back" data-go="cases">← Cases</button><div class="ttl"><h1>${c.name}</h1><span class="chip ${st[0]}">${st[1]}</span></div><p class="sec">${c.acc} · Ad account ${c.acct} · Ad ID ${c.adId} · Imported from your connected Meta account</p></div>`;
+ const body=[null,ap1,ap2,ap3,ap4,ap5][A.step](c,A);
+ return `${head}<div class="stepper">${stepper}</div>${A.step===5?body:`<div class="grid2"><div class="col">${body}</div>${apAside(c,A)}</div>`}`}
+function apAside(c,A){const n=attachedNames().length;
+ return `<div class="aside"><div class="card"><span class="lbl">BUILDING CASE FOR</span><span class="strong">${c.name}</span><span class="cap" style="color:var(--t2)">${c.acc} · Ad ID ${c.adId}</span><span class="cap" style="color:var(--t2)">Spend on hold: ${rupee(c.spend)} · ${c.days||4} days</span></div>
+ <div class="card"><span class="lbl">META'S REASON</span><span style="font-size:13px">${c.pol}</span>${A.step>1&&A.pos.trim()?`<span class="lbl" style="margin-top:4px">YOUR POSITION</span><span class="sec">${esc(A.pos.length>110?A.pos.slice(0,A.pos.indexOf('.')+1)||A.pos.slice(0,110)+'…':A.pos)}</span>`:''}</div>
+ ${A.step>2?`<div class="card"><span class="lbl">DIAGNOSIS</span><span style="color:var(--red);font-size:13px">"${c.flag.toLowerCase()}"</span><span><span class="chip c-w" style="margin-top:4px">${c.conf} confidence</span></span></div>`:''}
+ ${A.step>3?`<div class="card"><span class="lbl">SIMILAR ADS</span><span style="font-size:13px">${n?n+' ad'+(n>1?'s':'')+' attached as context':'No ads attached'}</span></div>`:''}
+ <p class="cap" style="display:flex;gap:6px;align-items:center;padding-left:4px">${ck('#6b7075')} Case, diagnosis and attachments save automatically.</p></div>`}
+function importedCopy(c,A,forceOpen){const open=forceOpen||A.phrase;
+ return `<div class="card pad" style="display:flex;flex-direction:column;gap:8px"><span class="lbl">IMPORTED AD COPY</span><h3>${c.name}</h3>
+ <p>${esc(c.pre)}<span class="flag" data-act="phrase" role="button" tabindex="0">${esc(c.flag)}</span>${esc(c.post)}</p>
+ ${c.bullets?`<ul class="bl">${c.bullets.map(b=>`<li>${b}</li>`).join('')}</ul>`:''}${c.shop?`<p class="sec">${c.shop}</p>`:''}
+ ${open?`<div class="box gry" style="padding:12px"><span class="lbl">WHY THIS WAS FLAGGED</span><span style="font-size:13px">${c.why}${forceOpen?'':' Select the phrase again to hide this.'}</span></div>`:'<p class="cap" style="color:var(--t2)">Select the underlined phrase to see why it was flagged.</p>'}</div>`}
+function ap1(c,A){return `<div><h2>Review the imported case</h2><p class="sec" style="margin-top:4px">Check the details Meta sent, then tell us why you think the ad should run.</p></div>
+ <div class="pair"><div class="card pad" style="background:var(--subtle);display:flex;flex-direction:column;gap:8px"><span class="lbl">META'S REASON · READ-ONLY</span><span class="strong">${c.pol}</span><span class="sec">“Your ad may make claims about preventing, treating or curing a disease.”</span><a href="https://transparency.meta.com/policies/ad-standards/" target="_blank" rel="noopener" class="strong">View Meta advertising standards${ext}</a></div>
+ <div class="card pad" style="display:flex;flex-direction:column;gap:8px"><label class="lbl" for="pos">WHY SHOULD THIS AD BE APPROVED?</label><textarea id="pos" class="fld" rows="4" maxlength="500" placeholder="e.g. The ad describes ingredients, not a medical outcome.">${esc(A.pos)}</textarea><span class="cap" id="posn" style="align-self:flex-end">${A.pos.length}/500</span></div></div>
+ ${importedCopy(c,A)}
+ <div class="ff"><span></span><span class="r"><button class="btn pri" data-step="2" id="ap1go" ${A.pos.trim()?'':'disabled'}>Analyse the rejection</button></span></div>`}
+function ap2(c,A){return `<div><h2>Review the likely trigger</h2><p class="sec" style="margin-top:4px">ClearCase’s analysis is a guide, not Meta’s decision.</p></div>
+ ${importedCopy(c,A,true)}
+ <div class="card pad" style="display:flex;flex-direction:column;gap:8px"><span style="display:flex;justify-content:space-between;align-items:center"><span class="lbl">LIKELY TRIGGER</span><span class="chip c-w">${c.conf} confidence</span></span><span style="color:var(--red);font-size:17px;font-weight:600">"${c.flag.toLowerCase()}"</span><span class="sec">${c.conf==='High'?'This is clearly over the policy line: the phrase makes the claim on its own.':'This sits near the policy line rather than clearly over it: the rest of the copy describes ingredients, not outcomes.'}</span></div>
+ <div class="card pad" style="display:flex;flex-direction:column;gap:8px"><span class="lbl">POLICY</span><span class="strong">${c.pol} ${tip(iib,'The policy Meta named for this rejection.')}</span><span class="sec">Meta doesn’t allow health ads that claim a product prevents, treats or cures a disease, or promise unlikely results.</span>
+ ${A.policy?`<div class="box gry" style="padding:12px"><span class="lbl">FULL POLICY TEXT</span><span style="font-size:13px">Ads must not contain claims that a product or service can prevent, treat or cure a disease or medical condition, unless the advertiser is authorised to make those claims. Implied outcomes such as “stops colds” may be treated as health claims even without a guarantee.</span><span style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><a href="https://transparency.meta.com/policies/ad-standards/" target="_blank" rel="noopener" class="strong">Open Meta advertising standards${ext}</a><button class="lnk" data-act="policy">Collapse</button></span></div>`:`<button class="lnk" style="align-self:flex-start" data-act="policy">Read full policy text</button>`}</div>
+ <div class="card pad" style="display:flex;flex-direction:column;gap:4px"><span class="lbl">OTHER POLICY AREAS TO CHECK</span><span class="cap" style="color:var(--t2);margin-bottom:6px">Your ad may also touch these. Not confirmed; worth reviewing before you resubmit.</span>
+ <div class="cl"><span class="tx"><span class="strong">Unrealistic outcomes</span> ${tip(iib,'A nearby policy this ad might also touch. Not confirmed by Meta.')}<p class="sec">“2-month pack” paired with outcome claims can read as a promised result.</p></span><span class="chip c-w">Possible</span></div>
+ <div class="cl"><span class="tx"><span class="strong">Personal attributes</span> ${tip(iib,'Ads can’t imply they know the viewer’s health. ClearCase checked and found nothing.')}<p class="sec">No direct reference to the viewer’s health found.</p></span><span class="chip c-n">Unlikely</span></div></div>
+ <div class="card pad" style="display:flex;flex-direction:column;gap:6px"><span class="lbl" style="margin-bottom:4px">OTHER PLACES META ALSO CHECKS</span>
+ ${CHECKS.map((k,i)=>`<button class="chk ${A.checks.has(i)?'op':''}" data-check="${i}" aria-expanded="${A.checks.has(i)}"><span>${k[0]}</span><span class="cv">⌄</span></button>${A.checks.has(i)?`<p class="sec" style="padding:0 0 6px 12px;border-left:2px solid var(--dv)">${k[1]}</p>`:''}`).join('')}</div>
+ <div class="card pad" style="border:1px solid var(--blue);display:flex;flex-direction:column;gap:6px"><span class="lbl" style="color:var(--blue)">RECOMMENDED</span><h3>${c.conf==='High'?'Editing the ad is the fastest fix':'An appeal is reasonable'}</h3><p class="sec">${c.conf==='High'?'The phrase is very likely the cause. An appeal can still work, but editing gets the ad running sooner.':'The phrase sits near the line, so an appeal has a fair chance. If you’d rather not wait, editing the phrase is the fastest fix.'}</p></div>
+ <div class="card pad" style="display:flex;flex-direction:column;gap:6px"><span class="strong">Avoid this next time</span><ul class="bl"><li>Prevention or cure claims (“stops colds”, “fights flu”)</li><li>${TIPS[1]}</li><li>${TIPS[2]}</li></ul><a href="https://www.facebook.com/ads/library/" target="_blank" rel="noopener" class="strong">See how similar brands phrase this in the Meta Ad Library${ext}</a></div>
+ <div class="ff"><button class="btn" data-step="1">← Back</button><span class="r"><button class="lnk" data-act="edit" data-id="${c.id}">Edit ad instead</button><button class="btn pri" data-step="3">See similar ads</button></span></div>`}
+function ap3(c,A){const n=attachedNames().length;
+ return `<div><h2>Similar live ads (for reference)</h2><p class="sec" style="margin-top:4px">Approved ads with comparable language, from the Meta Ad Library. Optional: you can continue without them.</p></div>
+ <p class="sec" style="background:var(--subtle);border-radius:8px;padding:12px 16px;display:flex;gap:10px;align-items:center;color:var(--t1)">${ii} Policies can apply differently per account, so similar ads add context to your appeal but don’t guarantee approval.</p>
+ <div class="sims" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px">${SIM.map(s=>{const on=A.att[s.k];return `<div class="sim ${on?'on':''}"><button data-att="${s.k}" style="display:flex;gap:8px;align-items:center;font-size:13px;color:${on?'var(--blue)':'var(--t2)'}" aria-pressed="${on}"><span class="cb">${on?ck():''}</span>${on?'Attached':'Attach'}</button>
+ <div class="ph-img">${IC.img}</div><span class="strong">${s.n}</span><span class="cap" style="color:var(--t2)">Facebook page name</span><span style="font-size:13px">${s.q}</span><span class="cap" style="color:var(--t2)">${s.s}</span><a href="https://www.facebook.com/ads/library/" target="_blank" rel="noopener" class="strong">View in Meta Ad Library${ext}</a></div>`}).join('')}</div>
+ <div class="card" style="padding:12px 14px;font-size:13px">${n?`${n} ad${n>1?'s':''} attached as context. You can change this later in the appeal.`:'No ads attached. Your appeal will rely on your explanation alone.'}</div>
+ <div class="ff"><button class="btn" data-step="2">← Back</button><span class="r"><button class="lnk" data-act="noads">Continue without ads</button><button class="btn pri" data-step="4">Continue to appeal</button></span></div>`}
+function ap4(c,A){if(!A.edited)A.draft=genDraft();const n=attachedNames();
+ return `<div><h2>Prepare your appeal</h2><p class="sec" style="margin-top:4px">Review and edit the draft, copy it into Meta’s support chat, then paste the ticket ID here.</p></div>
+ <div class="pair"><div class="card pad" style="display:flex;flex-direction:column;gap:10px"><span class="lbl">ACCOUNT DETAILS · AUTO-FILLED</span>${[['Business Manager ID','7194 0281 6630'],['Ad account ID',c.acct],['Ad ID',c.adId]].map(r=>`<span style="display:flex;justify-content:space-between"><span class="sec" style="font-size:14px">${r[0]}</span><span class="strong">${r[1]}</span></span>`).join('')}</div>
+ <div class="card pad" style="display:flex;flex-direction:column;gap:8px"><span class="lbl">YOUR CONTACT DETAILS</span><input class="fld" id="apem" type="email" value="${esc(A.email)}" aria-label="Email"><input class="fld" id="apph" type="tel" value="${esc(A.phone)}" aria-label="Phone">
+ <div style="position:relative"><button class="fld" data-act="pref" aria-haspopup="listbox" aria-expanded="${A.prefOpen}" style="text-align:left">${A.prefOpen?'Preferred contact ⌃':'Preferred contact: '+A.pref+' <span class="muted">⌄</span>'}</button>
+ ${A.prefOpen?`<div class="drop" role="listbox" style="left:0">${['Email','Phone','WhatsApp'].map(p=>`<button class="opt" role="option" data-pref="${p}">${p}</button>`).join('')}</div>`:''}</div></div></div>
+ <div class="card"><div style="display:flex;justify-content:space-between;padding:16px 20px;background:var(--subtle);border-bottom:1px solid var(--dv);border-radius:8px 8px 0 0"><span class="lbl">APPEAL DRAFT</span><span class="cap" id="dmeta">${words(A.draft)} words · Saved ${A.saved}${A.edited?' · <button class="lnk" data-act="regen" style="font-size:12px">Reset to suggested draft</button>':''}</span></div>
+ <textarea id="draft" aria-label="Appeal draft" style="width:100%;border:0;padding:20px;min-height:420px;resize:vertical;line-height:20px;font-size:14px;outline:none;display:block">${esc(A.draft)}</textarea>
+ <div style="border-top:1px solid var(--dv);padding:16px 20px"><span class="lbl">ATTACHED</span><ul class="bl" style="font-size:13px"><li>Original ad and Meta’s rejection notice</li><li>Policy reference: ${c.pol}</li>${n.length?`<li>${n.length} similar ad${n.length>1?'s':''} from the Meta Ad Library (context)</li>`:''}</ul></div></div>
+ <div class="card pad" style="display:flex;flex-direction:column;gap:10px"><label class="strong" for="tkt">Paste your Meta support ticket ID</label><input id="tkt" class="fld" placeholder="e.g. META-8472931" value="${esc(A.ticket)}"><span class="cap" id="tkth">So ClearCase can track this appeal. You’ll see the ticket number in Meta’s support chat after you send the message.</span></div>
+ <div class="ff"><button class="btn" data-step="3">← Back to similar ads</button><span class="r"><button class="btn" data-act="copyappeal">Copy appeal text</button><button class="btn pri" data-act="submit">I’ve submitted to Meta</button></span></div>`}
+function ap5(c,A){const n=attachedNames().length;const tk=A.ticket.trim();
+ return `<div><h2>Track the outcome</h2><p class="sec" style="margin-top:4px">Nothing to do right now. ClearCase checks the ticket and tells you when Meta replies.</p></div>
+ <div class="card pad" style="display:flex;flex-direction:column;gap:10px"><p style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span class="chip c-w">In review</span><span class="sec">Appeal ${A.apId} · ${tk?'Ticket '+esc(tk)+' · ClearCase checks it hourly':'No ticket ID added yet — add it so ClearCase can track Meta’s reply'}</span></p>
+ ${tk?'':`<div style="display:flex;gap:8px;max-width:420px"><input id="tkt5" class="fld" placeholder="e.g. META-8472931"><button class="btn" data-act="addticket">Add</button></div>`}
+ <p>Meta usually responds in 24–72 hours. Review times are currently elevated in APAC.</p></div>
+ <div class="card pad"><span class="lbl">CASE TIMELINE</span><div class="tl" style="margin-top:14px">
+ <div><span class="b"></span><span><span class="strong" style="display:block">Disapproved by Meta</span><span class="sec">${c.rej} · ${c.pol}</span></span></div>
+ <div><span class="b"></span><span><span class="strong" style="display:block">Diagnosis</span><span class="sec">Jul 20 · “${c.flag.toLowerCase()}” · ${c.conf} confidence</span></span></div>
+ <div><span class="b"></span><span><span class="strong" style="display:block">Appeal ${A.apId} submitted</span><span class="sec">Jul 20, 10:12 · ${n?n+' similar ad'+(n>1?'s':'')+' attached as context':'No similar ads attached'}</span></span></div>
+ <div><span class="b g"></span><span><span class="strong" style="display:block">Waiting for Meta</span><span class="sec">Usually 24–72 hours</span></span></div></div></div>
+ <div class="card pad" style="background:var(--subtle)"><span class="lbl">IF META REJECTS IT AGAIN</span><p style="margin:8px 0 4px">The case moves to Needs action with Meta’s response, and you can:</p><ul class="bl"><li>Edit the ad and relaunch, using Meta’s response</li><li>Appeal again with new evidence (2nd appeal)</li><li>Escalate to a Meta partner</li></ul></div>
+ <div class="ff"><span></span><span class="r"><button class="btn pri" data-act="tocases">Back to cases</button></span></div>`}
+
+/* ---------- recovery ---------- */
+function recHead(){const a=acc(),st=accState();const disabled=st==='disabled';
+ const chip=disabled?'<span class="chip c-d">Disabled</span>':st==='risk'?'<span class="chip c-w">At risk</span>':'<span class="chip c-s">Healthy</span>';
+ return `<div style="display:flex;flex-direction:column;gap:8px"><button class="back" data-go="cases">← Cases</button><div class="ttl"><h1>${disabled?'Recover disabled ad account':'Account health'}</h1>${chip}</div><p class="sec">${a.name} · Ad account ${a.acct} · Business Manager ${a.bm}</p></div>`}
+function recStepper(n){return `<div class="stepper">${['Documents','Escalation','Resolution'].map((s,i)=>{const k=i+1,ok=k<n,on=k===n;return `${i?`<span class="ln ${k<=n?'ok':''}"></span>`:''}<${ok?'button':'span'} class="st ${on?'on':ok?'ok':''}" ${ok?`data-go="recovery-${k}"`:''}><span class="n">${ok?ck():k}</span><span>${s}</span></${ok?'button':'span'}>`}).join('')}</div>`}
+function recOverview(){const R=S.rec,st=accState(),d={30:[9,3],15:[6,2],7:[3,1]}[R.range],pan=R.pan==='done';
+ const rows=[[pan,'Business verification incomplete',pan?'PAN card uploaded · verification complete':'PAN card not uploaded to Business Manager','Verify business','go:recovery-1'],[0,'Logins from multiple people, devices or locations','3 locations this week','Review logins','meta'],[0,'Two-factor authentication or passkey not turned on','2 of 4 admins','Turn on two-factor','meta'],[0,'Repeated ad rejections','9 in the last 30 days','Review rejected ads','go:cases'],[1,'Payment method','Verified','','']];
+ return `${recHead()}
+ <div class="card pad" style="display:flex;flex-direction:column;gap:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h3>Recent account activity</h3><div class="seg" role="tablist">${[7,15,30].map(r=>`<button class="${R.range===r?'on':''}" data-range="${r}" role="tab" aria-selected="${R.range===r}">${r} days</button>`).join('')}</div></div>
+ <div class="pair"><div class="stat"><div class="v">${d[0]}</div><span class="sec">Rejected ads</span></div><div class="stat"><div class="v">${d[1]}</div><span class="sec">Pending appeal cases</span></div></div><button class="lnk" style="align-self:flex-start" data-act="viewall">View these cases →</button></div>
+ <div class="tiles">${[['Account age','14 months','No previous disables'],['Average ad account spend','₹1,85,000/day','Across all campaigns'],['Active campaigns','6',st==='disabled'?'All paused while disabled':'All running'],st==='disabled'?['Time since disabled','4h 22m','Since Jul 20, 05:48']:['Trust level','62/100','10 points lower this month']].map(t=>`<div class="tile"><span class="k">${t[0]}</span><span class="v" style="font-size:clamp(20px,2vw,24px)">${t[1]}</span><span class="s">${t[2]}</span></div>`).join('')}</div>
+ <div class="card pad"><h3>Why accounts get disabled</h3><p class="sec" style="margin:2px 0 10px">This account’s status on the most common causes. Meta doesn’t publish exact thresholds; these come from advertisers’ experience.</p>
+ ${rows.map(r=>`<div class="cl"><span class="wi ${r[0]?'ok':'w'}">${r[0]?ck('#137333'):'!'}</span><span class="tx"><span class="strong" style="display:block">${r[1]}</span><span class="sec">${r[2]}</span></span>${r[3]&&!r[0]?`<button class="btn" data-do="${r[4]}">${r[3]}</button>`:''}</div>`).join('')}</div>
+ <div class="ff"><button class="btn" data-go="cases">← Back to cases</button>${st==='disabled'?'<button class="btn pri" data-go="recovery-1">Start recovery</button>':''}</div>`}
+function recDocs(){const R=S.rec,pan=R.pan;const pct=pan==='done'?92:74;
+ const docs=[['GST certificate','Business name and address match'],['Identity document','Account administrator verified'],['Business registration','Business Manager record confirmed']];
+ const panRow=pan==='done'?`<div class="cl"><span class="wi ok">${ck('#137333')}</span><span class="tx"><span class="strong" style="display:block">PAN card</span><span class="sec">${esc(R.panFile)} · uploaded just now</span></span><span class="chip c-s">Done</span></div>`
+  :pan==='fail'?`<div class="cl"><span class="wi w">!</span><span class="tx"><span class="strong" style="display:block">PAN card</span><span style="color:var(--red);display:block;font-size:13px">Upload failed: ${esc(R.panFile)} isn’t a supported format</span><span class="cap">Meta accepts PDF, JPG or PNG files under 10 MB.</span></span><button class="btn" data-act="upload">Try again</button></div>`
+  :pan==='up'?`<div class="cl"><span class="wi w">!</span><span class="tx"><span class="strong" style="display:block">PAN card</span><span class="sec">Uploading ${esc(R.panFile)}…</span><div class="bar" style="margin-top:6px;max-width:240px"><i style="width:70%"></i></div></span></div>`
+  :`<div class="cl"><span class="wi w">!</span><span class="tx"><span class="strong" style="display:block">PAN card</span><span class="sec">Not uploaded yet</span></span><button class="btn" data-act="upload">Upload PAN card</button></div>`;
+ return `${recHead()}${recStepper(1)}<div><h2>Get your documents ready</h2><p class="sec" style="margin-top:4px">Meta checks these at Business Manager level before reviewing a disabled account.</p></div>
+ <div class="grid2"><div class="col"><div class="card pad"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><h3>Business Manager verification</h3><span class="chip ${pan==='done'?'c-s':'c-w'}">${pan==='done'?4:3} of 4 done</span></div>
+ ${docs.map(d=>`<div class="cl"><span class="wi ok">${ck('#137333')}</span><span class="tx"><span class="strong" style="display:block">${d[0]}</span><span class="sec">${d[1]}</span></span><span class="chip c-s">Done</span></div>`).join('')}${panRow}</div>
+ <div class="card pad"><h3>How to submit in Meta</h3>${[['Open Account Quality in Meta Business Suite','Not the Help Centre: Account Quality routes to the team that reviews disabled accounts.'],['Select the disabled ad account and choose Request review','Have your case folder ready to attach.'],['Attach the ClearCase case folder','A PDF with your documents, account history and rejected ads.']].map((s,i)=>`<div style="display:flex;gap:12px;margin-top:14px"><span class="num">${i+1}</span><span><span class="strong" style="display:block">${s[0]}</span><span class="sec">${s[1]}</span></span></div>`).join('')}</div></div>
+ <div class="aside"><div class="card" style="padding:20px;gap:8px"><span class="lbl">SUBMISSION READINESS</span><span style="font-size:24px;line-height:32px;font-weight:600">${pct}%</span><div class="bar"><i style="width:${pct}%"></i></div><span class="sec">${pan==='done'?'Ready to escalate. Turning on two-factor for every admin adds the rest.':'Upload your PAN card to reach 92%.'}</span></div>
+ <div class="card" style="padding:20px;gap:10px"><span class="lbl">ACTIVITY</span>${R.act.map(a=>`<span><span class="cap" style="display:block">${a[0]}</span><span style="font-size:13px">${a[1]}</span></span>`).join('')}</div></div></div>
+ <div class="ff"><button class="btn" data-go="recovery">← Back</button><button class="btn pri" data-go="recovery-2">Continue to escalation</button></div>`}
+const ROUTES={human:['Request human review','ClearCase prepares your case folder; Meta’s support team reviews it.','Usually 3–7 days','Prepare review request','3–7 days','Human review (Account Quality)','Meta re-checks the account with your case folder.'],partner:['Connect with a Meta partner','Certified Meta Business Partners can raise your case with Meta directly.','Usually 2–5 days','Find a Meta partner','2–5 days','Meta partner','A certified partner raises the case with Meta for you.'],agency:['Connect with a local Meta partner agency','Agencies near you that help with recovery and ongoing compliance.','Varies by agency','Find agencies near you','Varies','Local partner agency','An agency near you coordinates recovery.']};
+function recEsc(){const R=S.rec,pan=R.pan==='done';
+ return `${recHead()}${recStepper(2)}<div><h2>Choose how to escalate</h2><p class="sec" style="margin-top:4px">Pick one route. You can try another later if this one doesn’t resolve it.</p></div>
+ <div class="routes" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px">${Object.entries(ROUTES).map(([k,r])=>{const on=R.route===k;return `<div class="route ${on?'on':''}" data-route="${k}" role="radio" aria-checked="${on}" tabindex="0" style="cursor:pointer">${on?'<span><span class="chip c-i">Selected</span></span>':''}<h3>${r[0]}</h3><span class="sec">${r[1]}</span><span class="cap">${r[2]}</span><button class="lnk" style="align-self:flex-start;margin-top:4px" data-act="${k==='human'?'preprev':'meta'}">${r[3]}</button></div>`}).join('')}</div>
+ <div class="card pad"><h3>${pan?'Recommended before you submit':'Fix these before you submit'}</h3>
+ ${pan?'':`<div class="cl"><span class="wi w">!</span><span class="tx"><span class="strong" style="display:block">PAN card not uploaded</span><span class="sec">Business verification is incomplete without it</span></span><button class="btn" data-act="upload">Upload PAN card</button></div>`}
+ <div class="cl"><span class="wi w">!</span><span class="tx"><span class="strong" style="display:block">Two-factor authentication off for 2 admins</span><span class="sec">Meta often asks for this before restoring access</span></span><button class="btn" data-act="meta">Turn on two-factor</button></div></div>
+ <div class="card pad"><h3>Your case folder includes</h3><ul class="bl"><li>Account history: 14 months, no previous disables</li><li>Rejected ads (9) with Meta’s reasons and your appeals</li><li>Verification documents (${pan?4:3} of 4)</li><li>Login and security status</li></ul></div>
+ <div class="ff"><button class="btn" data-go="recovery-1">← Back</button><button class="btn pri" data-go="recovery-3">Continue to resolution</button></div>`}
+function recRes(){const R=S.rec,r=ROUTES[R.route];
+ return `${recHead()}${recStepper(3)}<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start"><h2>Resolution options</h2><p class="sec">Disabled accounts are rarely restored quickly. Here’s what each route involves.</p><span class="pill" style="font-size:13px">Your chosen route: <b>${r[0]} — ${r[2].toLowerCase()}</b></span></div>
+ <div class="grid2"><div class="card" style="overflow-x:auto"><table class="rt"><thead><tr><th>Route</th><th>What happens</th><th>Typical time</th><th>Status</th></tr></thead><tbody>
+ ${Object.entries(ROUTES).map(([k,x])=>`<tr><td class="strong" style="width:30%">${x[5]}</td><td class="sec" style="font-size:14px">${x[6]}</td><td style="white-space:nowrap">${x[4]}</td><td>${R.route===k?'<span class="chip c-s">Ready</span>':'<span class="chip c-n">Available</span>'}</td></tr>`).join('')}</tbody></table></div>
+ <div class="card pad" style="display:flex;flex-direction:column;gap:6px"><span class="lbl">IF RECOVERY SUCCEEDS</span><ul class="bl" style="color:var(--t1)"><li>Turn on two-factor for every admin</li><li>Edit flagged copy before relaunching paused ads</li><li>Keep spend steady for the first week</li></ul></div></div>
+ <div class="card pad" style="border:1px solid var(--blue);display:flex;flex-direction:column;gap:10px;align-items:flex-start"><h3>Best way forward if recovery fails</h3><p class="sec" style="font-size:14px">Create a new ad account under the same Business Manager. Keep the old account’s history and case file, and don’t re-run rejected ads without fixing them first.</p><button class="btn pri" data-act="meta">Create new ad account</button></div>
+ <div class="ff"><button class="btn" data-go="recovery-2">← Back</button><button class="btn" data-act="casefile">Download case file</button></div>`}
+
+/* ---------- evidence ---------- */
+function evidenceView(){const E=S.ev;const counts={all:6,sim:4,doc:1,pol:1};
+ let list=EVID.filter(x=>E.f==='all'||x.t===E.f);if(E.q){const q=E.q.toLowerCase();list=list.filter(x=>(x.n+' '+x.d+' '+x.u).toLowerCase().includes(q))}
+ return `<div class="ph"><div class="t"><h1>Evidence library</h1><p class="sec">Everything you’ve attached to appeals and recovery cases. Reuse it in new cases.</p></div><div class="search">${IC.search}<input id="evq" type="search" placeholder="Search exhibits" value="${esc(E.q)}" aria-label="Search exhibits"></div></div>
+ <div class="filt">${[['all','All'],['sim','Similar ads'],['doc','Documents'],['pol','Policy references']].map(([k,l])=>`<button class="fc ${E.f===k?'on':''}" data-ef="${k}">${l} · ${counts[k]}</button>`).join('')}</div>
+ <div class="card"><div class="tw"><div style="min-width:900px"><div class="tr th"><span class="w56"></span><span class="fx">Exhibit</span><span style="width:120px">Type</span><span style="width:220px">Used in</span><span style="width:110px">Outcome</span><span style="width:60px">Added</span><span style="width:50px"></span></div>
+ ${list.length?list.map(x=>`<div class="tr" style="min-height:80px"><span class="thumb">${x.t==='sim'?IC.img:IC.doc}</span><span class="fx"><span class="strong" style="display:block">${x.n}</span><span class="sec">${x.d}</span></span><span style="width:120px">${x.ty}</span><span class="sec" style="width:220px">${x.u}</span><span style="width:110px">${x.o?`<span class="chip c-${x.o[0]}">${x.o[1]}</span>`:'<span class="muted">—</span>'}</span><span style="width:60px">${x.a}</span><span style="width:50px;text-align:right"><button class="lnk" data-reuse="${esc(x.n)}">Reuse</button></span></div>`).join('')
+ :`<div class="empty"><span class="ic">${IC.search}</span><h3>No exhibits match “${esc(E.q)}”</h3><button class="btn" data-act="evclear">Clear search</button></div>`}</div></div>
+ <div class="foot"><p>Exhibits are saved automatically when you attach them to an appeal or recovery case.</p></div></div>`}
+
+/* ---------- onboarding ---------- */
+function onboardingView(){const k=KPI.find(x=>x[0]===S.kpi)[1];
+ return `<div class="ob"><div class="logo" style="font-size:18px">${IC.logo}<span>ClearCase</span></div><div class="obc">
+ <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span class="st ok"><span class="n">${ck()}</span><span>Connect Meta</span></span><span class="ln" style="max-width:40px"></span><span class="st on"><span class="n">2</span><span>Campaign goals</span></span><span class="ln" style="max-width:40px"></span><span class="st"><span class="n">3</span><span>Start reviewing</span></span></div>
+ <div><h1>What matters most for your campaigns?</h1><p class="sec" style="font-size:14px;margin-top:6px">We use this to decide which rejections to show you first. You can change it any time in settings.</p></div>
+ <div style="display:flex;flex-direction:column;gap:10px"><span class="strong">Main campaign objective</span><div class="og" role="radiogroup">${OBJ.map(o=>`<button class="oo ${S.obj===o[0]?'on':''}" data-obj="${o[0]}" role="radio" aria-checked="${S.obj===o[0]}"><span class="h"><span class="rd" style="${S.obj===o[0]?'border:5px solid var(--blue)':''}"></span>${o[0]}</span><span class="sec">${o[1]}</span></button>`).join('')}</div></div>
+ <div style="display:flex;flex-direction:column;gap:10px"><span class="strong">Primary KPI</span><div style="display:flex;gap:8px;flex-wrap:wrap">${KPI.map(x=>`<button class="kpi ${S.kpi===x[0]?'on':''}" data-kpi="${x[0]}" aria-pressed="${S.kpi===x[0]}">${x[0]}</button>`).join('')}</div>
+ <p class="sec">Cases from ${S.obj} campaigns with the highest spend on hold will be marked High priority, then ranked by their effect on ${k}.</p></div>
+ <p class="sec" style="background:var(--subtle);border-radius:8px;padding:12px 16px;display:flex;gap:12px;align-items:center">${IC.lock}<span>Connected: HealthWave India · Ad account 2384 1190 5521. Read-only access: ClearCase never changes your ads without your approval.</span></p>
+ <div style="display:flex;justify-content:space-between;align-items:center"><button class="lnk" data-act="skip">Skip for now</button><button class="btn pri" data-act="continue">Continue to cases</button></div></div></div>`}
+
+/* ---------- screens jump menu ---------- */
+const SCREENS=[['01 · Onboarding — Campaign goals','onboarding'],['02 · Cases — Needs action','s:need'],['03 · Cases — All','s:all'],['04 · Panel — Disapproved','p:gut'],['05 · Panel — Appeal lost','p:keto'],['06 · Panel — Appeal in review','p:fibre'],['07 · Panel — Resolved (appeal won)','p:sleep'],['08 · Edit ad (suggest fix)','e:gut'],['10 · Cases — Account at risk','risk'],['10–14 · Appeal flow (Immunity Shield)','a:imm'],['15 · Recovery — Overview','recovery'],['16 · Recovery 1/3 — Documents','recovery-1'],['17 · Recovery 2/3 — Escalation','recovery-2'],['18 · Recovery 3/3 — Resolution','recovery-3'],['19 · Evidence library','evidence'],['20 · Cases — Loading','load'],['21 · Cases — Search, no results','nores'],['22 · Cases — No rejections (UAE)','acc:uae'],['23 · Cases — Meta connection expired (APAC)','acc:apac'],['25 · Panel — No reason given','p:skin'],['28 · Cases — In review tab','s:rev'],['29 · Cases — Resolved tab','s:res']];
+function screensMenu(){return `<div class="screens"><button data-act="screens" aria-expanded="${S.menu==='screens'}">Prototype screens ▴</button>${S.menu==='screens'?`<div class="drop">${SCREENS.map(s=>`<button class="opt" data-scr="${s[1]}" style="font-size:13px">${s[0]}</button>`).join('')}<div class="sep"></div><button class="opt" data-act="resetall" style="font-size:13px;color:var(--red)">Reset prototype data</button></div>`:''}</div>`}
+
+/* ---------- render ---------- */
+const root=document.getElementById('root'),layer=document.getElementById('layer');
+let route='onboarding';
+function render(){const r=route;let main='',nav='cases';
+ if(r==='onboarding'){root.innerHTML=onboardingView()}
+ else{if(r==='cases')main=casesView();else if(r==='evidence'){main=evidenceView();nav='evidence'}
+  else if(r.startsWith('appeal')){if(!S.ap)S.ap=newAppeal('imm');main=appealView()}
+  else if(r==='recovery'){main=recOverview();nav='health'}else if(r==='recovery-1'){main=recDocs();nav='health'}else if(r==='recovery-2'){main=recEsc();nav='health'}else if(r==='recovery-3'){main=recRes();nav='health'}
+  root.innerHTML=`<div class="app">${sidebar(nav)}<main class="main">${main}</main></div>`}
+ renderLayer()}
+function renderLayer(){let h='';
+ if(S.panel&&route==='cases')h+=panelHtml(byId(S.panel));
+ const o=S.overlay;
+ if(o==='edit')h+=editModal();else if(o==='confirm')h+=confirmModal();else if(o==='success')h+=successModal();else if(o==='expert')h+=expertModal();else if(o==='export')h+=exportModal();else if(o==='reconnect')h+=reconnectModal();else if(o&&o.startsWith('hist:'))h+=histModal(byId(o.slice(5)));
+ h+=screensMenu();layer.innerHTML=h}
+function go(r){if(location.hash.slice(1)!==r)location.hash=r;else{route=r;render();scrollTo(0,0)}}
+function fromHash(){let h=location.hash.slice(1);const ok=['onboarding','cases','evidence','recovery','recovery-1','recovery-2','recovery-3','appeal'];
+ if(!ok.includes(h)){h=h.startsWith('appeal')?'appeal':'onboarding'}
+ route=h;S.menu=null;if(h!=='cases'){S.panel=null}render();scrollTo(0,0)}
+addEventListener('hashchange',fromHash);
+function withLoading(ms=1100,after){S.loading=true;S.panel=null;S.sel=null;render();setTimeout(()=>{S.loading=false;after&&after();if(route==='cases')render()},ms)}
+function openPanel(id){S.panel=id;S.sel=id;S.menu=null;if(route!=='cases'){go('cases')}render()}
+function startAppeal(id){S.ap=newAppeal(id);S.panel=null;S.sel=null;S.overlay=null;go('appeal')}
+function startEdit(id){const c=byId(id);S.edit={id,i:0,val:c.sugg[0],tips:true};S.overlay='edit';renderLayer();setTimeout(()=>document.getElementById('edv')?.focus(),30)}
+function closeOverlay(){S.overlay=null;renderLayer()}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act],[data-go],[data-open],[data-menu],[data-mi],[data-tab],[data-tile],[data-acc],[data-step],[data-att],[data-check],[data-pref],[data-range],[data-route],[data-do],[data-ef],[data-reuse],[data-obj],[data-kpi],[data-fmt],[data-scr]');
+ const inMenu=e.target.closest('.drop,[data-menu],[data-act=switcher],[data-act=screens],[data-act=pref],.search');
+ if(!inMenu&&(S.menu||(S.ap&&S.ap.prefOpen))){S.menu=null;if(S.ap)S.ap.prefOpen=false;if(!t){render();return}}
+ if(!e.target.closest('.search')){const sg=document.getElementById('sugg');if(sg)sg.innerHTML=''}
+ if(!t){if(S.panel&&!e.target.closest('.panel,#layer')&&route==='cases'&&!e.target.closest('.row')){S.panel=null;S.sel=null;render()}return}
+ const d=t.dataset,a=d.act;
+ if(t.tagName==='A'&&t.href&&!a)return;
+ if(d.go){e.preventDefault();S.panel=null;S.menu=null;go(d.go);return}
+ if(d.scr){S.menu=null;const v=d.scr;S.filterLost=false;S.search='';S.q='';
+  if(v.startsWith('s:')){S.acc='india';S.risk=false;S.tab=v.slice(2);S.panel=null;go('cases');render()}
+  else if(v.startsWith('p:')){S.acc='india';S.risk=false;const c=byId(v.slice(2));S.tab=isNeed(c)?'need':'all';go('cases');openPanel(c.id)}
+  else if(v.startsWith('e:')){S.acc='india';S.risk=false;S.tab='need';go('cases');startEdit(v.slice(2))}
+  else if(v.startsWith('a:'))startAppeal(v.slice(2));
+  else if(v==='risk'){S.acc='india';S.risk=true;S.tab='need';S.panel=null;go('cases');render()}
+  else if(v==='load'){S.acc='india';go('cases');withLoading(2600)}
+  else if(v==='nores'){S.acc='india';S.risk=false;S.q=S.search='Vitamin D3 Gummies';go('cases');render()}
+  else if(v.startsWith('acc:')){S.acc=v.slice(4);S.tab='need';if(v==='acc:apac')S.apacFixed=false;S.panel=null;go('cases');render()}
+  else go(v);return}
+ if(d.open){e.stopPropagation();openPanel(d.open);return}
+ if(d.menu){e.stopPropagation();S.menu=S.menu===d.menu?null:d.menu;render();return}
+ if(d.mi){const c=byId(d.id);S.menu=null;
+  if(d.mi==='view')openPanel(c.id);
+  else if(d.mi==='copy'){try{navigator.clipboard.writeText(c.metaId)}catch(_){}toast(`Ad ID ${c.metaId} copied`);render()}
+  else if(d.mi==='snooze'){S.snoozed.add(c.id);if(S.panel===c.id)S.panel=null;toast('Snoozed for 7 days · we’ll remind you on Jul 27');render()}
+  else if(d.mi==='resolve'){c.prev={status:c.status,sub:c.sub,pri:c.pri};c.status='res';c.pri='—';c.sub='Closed by you';toast('Marked as resolved · moved to the Resolved tab');render()}
+  else if(d.mi==='hist'){S.overlay='hist:'+c.id;render();toast(c.histT)}
+  return}
+ if(d.tab){S.tab=d.tab;S.filterLost=false;S.panel=null;S.sel=null;render();return}
+ if(d.tile){const k=d.tile;if(k==='lost'){S.filterLost=!S.filterLost;S.panel=null;render()}else if(k==='plat')toast('Meta review times in APAC are ~36h this week (usually 24h)');else if(k==='health'||k==='rej')go('recovery');return}
+ if(d.acc){S.menu=null;if(d.acc===S.acc){render();return}S.acc=d.acc;S.tab='need';S.search=S.q='';S.filterLost=false;S.justSynced=false;if(route!=='cases')go('cases');withLoading();return}
+ if(d.step){const n=+d.step;S.ap.step=n;if(n===4&&!S.ap.edited)S.ap.draft=null;render();scrollTo(0,0);return}
+ if(d.att){S.ap.att[d.att]=!S.ap.att[d.att];render();return}
+ if(d.check){const i=+d.check,s=S.ap.checks;s.has(i)?s.delete(i):s.add(i);render();return}
+ if(d.pref){S.ap.pref=d.pref;S.ap.prefOpen=false;render();return}
+ if(d.range){S.rec.range=+d.range;render();return}
+ if(d.route&&!a){S.rec.route=d.route;render();return}
+ if(d.do){const v=d.do;if(v==='meta')toast(META_TOAST);else go(v.slice(3));return}
+ if(d.ef){S.ev.f=d.ef;render();return}
+ if(d.reuse){toast('Added to the Immunity Shield appeal as supporting evidence');return}
+ if(d.obj){S.obj=d.obj;render();return}
+ if(d.kpi){S.kpi=d.kpi;render();return}
+ if(d.fmt){S.exp.fmt=d.fmt;renderLayer();return}
+ switch(a){
+ case 'switcher':e.stopPropagation();S.menu=S.menu==='switcher'?null:'switcher';if(route!=='cases'||!e.target.closest('.side')){if(route!=='cases'&&!e.target.closest('.side'))go('cases')}render();if(!e.target.closest('.side'))scrollTo(0,0);break;
+ case 'screens':S.menu=S.menu==='screens'?null:'screens';renderLayer();break;
+ case 'team':toast('Team workspaces are coming soon — invite teammates and assign cases');break;
+ case 'expert':S.xr.case=d.id||S.panel||'imm';if(byId(S.xr.case)?.status==='won')S.xr.case='imm';S.overlay='expert';renderLayer();break;
+ case 'xrsend':{const c=byId(document.getElementById('xrc').value);S.reviews=Math.max(0,S.reviews-1);S.xr.note='';closeOverlay();toast(`Request sent for ${c.name} · an expert will reply within 1 business day`);break}
+ case 'export':S.overlay='export';renderLayer();break;
+ case 'exportdo':closeOverlay();toast(S.exp.fmt==='csv'?'Export ready · healthwave-india-cases.csv downloaded':'Export ready · healthwave-india-cases.pdf downloaded');break;
+ case 'reconnect':S.overlay='reconnect';renderLayer();break;
+ case 'reconnectdo':S.overlay=null;S.apacFixed=true;S.justSynced=true;withLoading(1300,()=>toast('Reconnected · HealthWave APAC is live syncing again'));break;
+ case 'meta':S.menu=null;render();toast(META_TOAST);break;
+ case 'metalink':S.menu=null;setTimeout(render,0);break;
+ case 'prev':case 'next':toast('That’s every case — you’re on the last page');break;
+ case 'clearq':S.q=S.search='';render();break;
+ case 'dosearch':S.search=S.q.trim();S.panel=null;document.getElementById('sugg').innerHTML='';render();break;
+ case 'unfilter':S.filterLost=false;render();break;
+ case 'unsnooze':S.snoozed.clear();render();toast('Snoozed cases are back in the list');break;
+ case 'closepanel':S.panel=null;S.sel=null;render();break;
+ case 'edit':startEdit(d.id);break;
+ case 'appeal':startAppeal(d.id);break;
+ case 'hist':S.overlay='hist:'+d.id;renderLayer();toast(byId(d.id).histT);break;
+ case 'backup':toast('Backup creative sent to Meta · tracked as a new case');break;
+ case 'partner':S.panel=null;go('recovery-2');break;
+ case 'reopen':{const c=byId(d.id);Object.assign(c,c.prev);render();break}
+ case 'close':case 'scrim':if(a==='scrim'&&e.target!==t)break;closeOverlay();break;
+ case 'nextsugg':{const E=S.edit,c=byId(E.id);E.i=(E.i+1)%3;E.val=c.sugg[E.i];renderLayer();break}
+ case 'tips':S.edit.tips=!S.edit.tips;renderLayer();break;
+ case 'editconfirm':if(S.edit.val.trim()){S.overlay='confirm';renderLayer()}break;
+ case 'backedit':S.overlay='edit';renderLayer();break;
+ case 'editdo':{const E=S.edit,c=byId(E.id);c.edited=E.val.trim();c.status='edrev';c.pri='—';c.sub='Edited Jul 20';c.rl='Your edit';c.reason=`New copy: “${c.edited}”`;c.upd='Jul 20';c.ud=720;
+  c.tl=[['b','Disapproved by Meta',`${c.rej} · “${c.flag}”`],['b','Ad copy edited in ClearCase',`Jul 20 · “${c.edited}”`],['g','Waiting for Meta','Edited ads are usually reviewed within 24 hours']];
+  S.overlay='success';render();toast('Ad copy updated · Meta is reviewing the edited ad');break}
+ case 'viewcase':S.overlay=null;S.tab='rev';S.filterLost=false;if(route!=='cases')go('cases');openPanel(d.id);break;
+ case 'phrase':S.ap.phrase=!S.ap.phrase;render();break;
+ case 'policy':S.ap.policy=!S.ap.policy;render();break;
+ case 'noads':S.ap.att={N:false,W:false,F:false};S.ap.step=4;render();scrollTo(0,0);break;
+ case 'pref':e.stopPropagation();S.ap.prefOpen=!S.ap.prefOpen;render();break;
+ case 'regen':S.ap.edited=false;render();break;
+ case 'copyappeal':try{navigator.clipboard.writeText(S.ap.draft).catch(()=>{})}catch(_){}toast('Appeal text copied — paste it into Meta’s review form');break;
+ case 'submit':{const A=S.ap,c=byId(A.id);A.submitted=true;A.step=5;c.status='rev';c.pri='—';c.sub=A.apId;c.rl='ClearCase analysis';c.upd='Jul 20';c.ud=720;c.ticket=A.ticket.trim()||null;
+  const n=attachedNames().length;c.tl=[['b','Disapproved by Meta',`${c.rej} · ${c.pol}`],['b',`Appeal ${A.apId} submitted`,`Jul 20 · ${n?n+' similar ad'+(n>1?'s':'')+' attached as context':'No similar ads attached'}`],['g','Waiting for Meta','Usually responds in 24–72 hours']];
+  render();scrollTo(0,0);break}
+ case 'addticket':{const v=document.getElementById('tkt5').value.trim();if(v){S.ap.ticket=v;byId(S.ap.id).ticket=v;render()}break}
+ case 'tocases':S.tab='rev';go('cases');break;
+ case 'viewall':S.tab='all';S.filterLost=false;go('cases');break;
+ case 'upload':document.getElementById('file').click();break;
+ case 'preprev':e.stopPropagation();S.rec.route='human';go('recovery-3');break;
+ case 'casefile':toast('Case file downloaded · healthwave-recovery-case.pdf');break;
+ case 'evclear':S.ev.q='';render();break;
+ case 'skip':S.tab='need';go('cases');break;
+ case 'continue':S.tab='need';go('cases');withLoading(1200);break;
+ case 'resetall':location.hash='';location.reload();break;
+ }});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){if(S.overlay)closeOverlay();else if(S.menu||S.ap?.prefOpen){S.menu=null;if(S.ap)S.ap.prefOpen=false;render()}else if(S.panel){S.panel=null;S.sel=null;render()}else{const sg=document.getElementById('sugg');if(sg)sg.innerHTML=''}}
+ if(e.key==='Enter'){const t=e.target;
+  if(t.id==='q'){S.search=S.q.trim();S.panel=null;render();setTimeout(()=>{const q=document.getElementById('q');q&&q.focus()},0)}
+  else if(t.matches('[data-open].row,[data-route],.flag')){e.preventDefault();t.click()}
+  else if(t.id==='edv'&&S.edit.val.trim()){S.overlay='confirm';renderLayer()}}});
+document.addEventListener('input',e=>{const t=e.target,id=t.id;
+ if(id==='q'){S.q=t.value;if(!t.value&&S.search){S.search='';render();setTimeout(()=>document.getElementById('q')?.focus(),0);return}document.getElementById('sugg').innerHTML=suggestions()}
+ else if(id==='edv'){S.edit.val=t.value;document.getElementById('edafter').textContent=t.value;document.getElementById('edgo').disabled=!t.value.trim()}
+ else if(id==='xrn')S.xr.note=t.value;
+ else if(id==='pos'){S.ap.pos=t.value;document.getElementById('posn').textContent=t.value.length+'/500';document.getElementById('ap1go').disabled=!t.value.trim()}
+ else if(id==='draft'){const A=S.ap;A.draft=t.value;A.edited=true;const n=new Date();A.saved=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');document.getElementById('dmeta').innerHTML=`${words(A.draft)} words · Saved ${A.saved} · <button class="lnk" data-act="regen" style="font-size:12px">Reset to suggested draft</button>`}
+ else if(id==='apem'||id==='apph'){S.ap[id==='apem'?'email':'phone']=t.value;if(!S.ap.edited){S.ap.draft=genDraft();const dr=document.getElementById('draft');dr.value=S.ap.draft;document.getElementById('dmeta').textContent=`${words(S.ap.draft)} words · Saved ${S.ap.saved}`}}
+ else if(id==='tkt')S.ap.ticket=t.value;
+ else if(id==='evq'){S.ev.q=t.value;const p=t.selectionStart;render();const n=document.getElementById('evq');n.focus();n.setSelectionRange(p,p)}
+});
+document.addEventListener('change',e=>{if(e.target.id==='xrc')S.xr.case=e.target.value});
+document.getElementById('file').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const R=S.rec;R.panFile=f.name;
+ const okType=/\.(pdf|jpe?g|png)$/i.test(f.name);
+ if(!okType||f.size>10*1024*1024){R.pan='fail';render();return}
+ R.pan='up';render();setTimeout(()=>{R.pan='done';const n=new Date();R.act.unshift([`Jul 20, ${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`,'PAN card uploaded']);render();toast('PAN card uploaded · Business Manager verification complete')},900)});
+
+fromHash();
+}
+</script>
+</body>
+</html>
