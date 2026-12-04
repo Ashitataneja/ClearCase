@@ -116,9 +116,10 @@ button.tile:hover{border-color:#bdc1c6;box-shadow:0 2px 8px rgba(32,33,36,.08)}
 .empty .ic{width:44px;height:44px;border-radius:22px;background:var(--neu-soft);display:grid;place-items:center;margin-bottom:4px}
 .empty p.sec{max-width:340px}
 .tip{position:relative;display:inline-flex;gap:4px;align-items:center;cursor:help}
+#tipbub{position:fixed;max-width:260px;background:#202124;color:#fff;font-size:13px;line-height:18px;padding:10px 12px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.2);z-index:95;pointer-events:none;display:none}
 .tip .bub{position:absolute;top:calc(100% + 8px);left:0;width:240px;background:#202124;color:#fff;font-size:13px;line-height:18px;font-weight:400;padding:10px 12px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .12s;z-index:30;text-transform:none;text-align:left;white-space:normal}
 .tip.r .bub{left:auto;right:0}
-.tip:hover .bub,.tip:focus .bub{opacity:1}
+.tip .bub{display:none}
 .ii{display:inline-grid;place-items:center;width:12px;height:12px;border:1px solid currentColor;border-radius:6px;font-size:8px;line-height:1;font-weight:600}
 .ii.b{color:var(--blue)}
 /* overlays */
@@ -184,6 +185,7 @@ ul.bl{margin:4px 0;padding-left:18px;color:var(--t2);display:flex;flex-direction
 .chk{display:flex;justify-content:space-between;width:100%;padding:3px 0}
 .chk .cv{color:var(--t3);font-size:11px;transition:transform .15s}
 .chk.op .cv{transform:rotate(180deg)}
+.sim:hover{box-shadow:0 2px 10px rgba(32,33,36,.1)}
 .sim{border:1px solid var(--bd);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:8px;background:#fff;text-align:left}
 .sim.on{border:2px solid var(--blue);padding:15px}
 .cb{width:16px;height:16px;border-radius:3px;border:1.5px solid #bdc1c6;display:grid;place-items:center;flex:none;background:#fff}
@@ -237,7 +239,7 @@ ul.bl{margin:4px 0;padding-left:18px;color:var(--t2);display:flex;flex-direction
 </head>
 <body>
 <div id="root"></div>
-<div id="layer"></div>
+<div id="layer"></div><div id="tipbub" role="tooltip"></div>
 <input type="file" id="file" accept=".pdf,.jpg,.jpeg,.png,.heic,image/*,application/pdf" hidden>
 <script>
 {
@@ -261,7 +263,7 @@ lock:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="3.5" 
 const ck=(c='#fff')=>`<span style="color:${c};display:inline-flex">${IC.check}</span>`;
 const ext='<span aria-hidden="true">&nbsp;↗</span>';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const tip=(label,text,cls='')=>`<span class="tip ${cls}" tabindex="0">${label}<span class="bub" role="tooltip">${text}</span></span>`;
+const tip=(label,text,cls='')=>`<span class="tip ${cls}" tabindex="0" data-tip="${esc(text)}" aria-label="${esc(text)}">${label}</span>`;
 const ii='<span class="ii">i</span>', iib='<span class="ii b">i</span>';
 
 /* ---------- data ---------- */
@@ -342,9 +344,11 @@ const prow=v=>v==='High'?0:v==='Medium'?1:2;
 
 /* ---------- toast ---------- */
 let tT;
-function toast(msg){const l=document.getElementById('toast');if(l)l.remove();clearTimeout(tT);
- const d=document.createElement('div');d.className='toast';d.id='toast';d.setAttribute('role','status');d.innerHTML=`<span class="tck">${ck()}</span><span>${esc(msg)}</span>`;
- document.body.appendChild(d);tT=setTimeout(()=>d.remove(),3400)}
+function toast(msg,undo){const l=document.getElementById('toast');if(l)l.remove();clearTimeout(tT);
+ const d=document.createElement('div');d.className='toast';d.id='toast';d.setAttribute('role','status');d.innerHTML=`<span class="tck">${ck()}</span><span>${esc(msg)}</span>${undo?'<button style="color:#8ab4f8;font-weight:500;margin-left:6px">Undo</button>':''}`;
+ if(undo)d.querySelector('button').onclick=()=>{d.remove();undo()};
+ document.body.appendChild(d);tT=setTimeout(()=>d.remove(),undo?6000:3400)}
+function copyText(text,ok,fail){const done=()=>toast(ok),bad=()=>toast(fail);try{navigator.clipboard.writeText(text).then(done,bad)}catch(_){bad()}}
 const META_TOAST='Opens on Meta in a new tab · outside this prototype';
 
 /* ---------- shell ---------- */
@@ -393,7 +397,7 @@ function tableCard(){const st=accState(),L=S.loading,cnt=tabCounts(),dim=st==='e
  const sync=L?'<span class="dot"></span>Syncing cases…':dim?'<span class="dot" style="background:#8a5300"></span>Not syncing · last synced Jul 19':'<span class="dot"></span>Live syncing with Meta';
  const head=`<div class="tr th"><span class="w56">Creative</span><span class="w184">Ad</span><span class="w148">Status</span><span class="w80">${tip('Priority '+ii,'Set from your campaign goal and the spend on hold. High means act today.')}</span><span class="fx">Reason</span><span class="w112" style="display:flex;justify-content:flex-end">${tip('Spend on hold '+ii,'Daily budget that can’t run while the ad is rejected. It stays in your Meta balance — it isn’t lost.','r')}</span><span class="w64">Updated</span><span class="w120"></span></div>`;
  let body='',foot='';
- const pager='<button class="btn" data-act="prev">← Prev</button><button class="btn" data-act="next">Next →</button>';
+ const pager='<button class="btn" data-act="prev" disabled title="You’re on the first page" style="opacity:.45;cursor:not-allowed">← Prev</button><button class="btn" data-act="next">Next →</button>';
  if(L){body=[0,1,2,3].map(i=>`<div class="tr row" style="cursor:default"><span class="thumb"></span><span class="w184" style="display:flex;flex-direction:column;gap:8px"><i class="sk" style="width:${130-i*4}px"></i><i class="sk" style="width:84px;height:10px"></i></span><i class="sk w80" style="height:22px"></i><i class="sk" style="width:40px;height:22px"></i><i class="sk fx" style="max-width:170px"></i><i class="sk" style="width:70px"></i><i class="sk" style="width:36px"></i></div>`).join('');
   foot=`<div class="foot"><p>Fetching the latest decisions from Meta — usually a few seconds</p>${pager}</div>`}
  else if(S.acc==='uae'){body=`<div class="empty"><span class="ic">${ck('#5f6368')}</span><h3>You’re all clear</h3><p class="sec">Every ad in HealthWave UAE is running. ClearCase checks Meta every few minutes and will list new rejections here, with the likely trigger.</p><button class="btn" data-act="switcher" style="margin-top:8px">Switch account</button></div>`}
@@ -416,8 +420,8 @@ function rowHtml(c){const st=STAT[c.status],dim=accState()==='expired';
  <span class="fx" style="display:flex;flex-direction:column;gap:2px"><span class="cap">${c.rl}</span><span ${c.noReason?'class="muted"':''}>${esc(c.reason)}</span></span>
  <span class="w112">${rupee(c.status==='won'||c.status==='res'?0:c.spend)}</span>
  <span class="w64 sec">${c.upd}</span>
- <span class="w120 act">${action?`<button class="lnk" data-open="${c.id}">${action}</button>`:''}<span style="position:relative"><button class="more" data-menu="${c.id}" aria-label="More actions" aria-haspopup="menu">⋯</button>${S.menu===c.id?rowMenu(c):''}</span></span></div>`}
-function rowMenu(c){return `<div class="drop" role="menu" style="right:0;width:200px;left:auto">
+ <span class="w120 act">${action?`<button class="lnk" data-open="${c.id}">${action}</button>`:''}<button class="more" data-menu="${c.id}" aria-label="More actions for ${esc(c.name)}" aria-haspopup="menu" aria-expanded="${S.menu===c.id}">⋯</button></span></div>`}
+function rowMenu(c){const P=S.menuPos||{top:0,left:0};return `<div class="drop" role="menu" id="rowmenu" style="position:fixed;top:${P.top}px;left:${P.left}px;width:210px;right:auto;min-width:0">
  <button class="opt" data-mi="view" data-id="${c.id}">View case details</button><button class="opt" data-mi="copy" data-id="${c.id}">Copy ad ID</button>
  ${isNeed(c)?`<button class="opt" data-mi="snooze" data-id="${c.id}">Snooze for 7 days</button><button class="opt" data-mi="resolve" data-id="${c.id}">Mark as resolved</button>`:''}
  ${c.hist?`<button class="opt" data-mi="hist" data-id="${c.id}">Case history</button>`:''}
@@ -465,7 +469,7 @@ function panelHtml(c){const st=STAT[c.status];
   <div class="box gry"><span class="lbl">WHAT WORKED</span><span>Appeal approved after manual review. Saved to your evidence library for similar cases.</span></div>
   <a class="btn" href="https://adsmanager.facebook.com/" target="_blank" rel="noopener">Open in Meta Ads Manager</a>`}
  if(c.status==='res')h+=`<div class="box gry"><span class="strong">Marked as resolved</span><span class="sec">You closed this case. ClearCase will reopen it if Meta rejects the ad again.</span><button class="lnk" style="align-self:flex-start" data-act="reopen" data-id="${c.id}">Reopen case</button></div>`;
- return `<aside class="panel" role="dialog" aria-label="Case details"><div class="hd"><h3>Case details</h3><button class="x" data-act="closepanel" aria-label="Close">✕</button></div><div class="bd">${h}</div></aside>`}
+ return `<aside class="panel" role="dialog" aria-label="Case details: ${esc(c.name)}"><div class="hd"><h3>Case details</h3><button class="x" data-act="closepanel" aria-label="Close">✕</button></div><div class="bd">${h}</div></aside>`}
 
 /* ---------- modals ---------- */
 function modal(inner,cls=''){return `<div class="scrim" data-act="scrim"><div class="modal ${cls}" role="dialog" aria-modal="true">${inner}</div></div>`}
@@ -489,7 +493,7 @@ function confirmModal(){const E=S.edit,c=byId(E.id);
 function successModal(){const E=S.edit;
  return modal(`<div class="mb" style="align-items:center;text-align:center;padding:32px 40px"><span style="width:48px;height:48px;border-radius:24px;background:var(--green-soft);display:grid;place-items:center;transform:scale(1.6)">${ck('#137333')}</span><h2 style="margin-top:8px">Ad copy updated</h2>
  <p class="sec" style="font-size:14px;line-height:20px">New copy: “${esc(E.val)}”. Meta usually reviews edited ads within 24 hours. This case moves to In review, and ClearCase will tell you when Meta responds.</p>
- <div style="display:flex;gap:12px;margin-top:6px"><button class="btn" data-act="viewcase" data-id="${E.id}">View case</button><button class="btn pri" data-act="close">Done</button></div></div>`,'')}
+ <div style="display:flex;gap:12px;margin-top:6px"><button class="btn" data-act="viewcase" data-id="${E.id}">View case</button><button class="btn pri" data-act="editdone">Done</button></div></div>`,'')}
 function expertModal(){const opts=CASES.filter(c=>c.status!=='won');
  return modal(`<div class="mb"><h2>Request an expert review</h2><p class="sec">A ClearCase partner who handles Meta appeals every day will check your case and reply within 1 business day.</p>
  <label class="strong" for="xrc" style="font-size:13px">Case</label><select id="xrc" class="fld">${opts.map(c=>`<option value="${c.id}" ${S.xr.case===c.id?'selected':''}>${c.name}</option>`).join('')}</select>
@@ -499,8 +503,8 @@ function expertModal(){const opts=CASES.filter(c=>c.status!=='won');
 function exportModal(){const f=S.exp.fmt;
  return modal(`<div class="mb"><h2>Export cases</h2><p class="sec">Choose a format. Exports include the ad, status, Meta’s reason and ClearCase’s analysis.</p>
  <button class="radio ${f==='csv'?'on':''}" data-fmt="csv"><span class="rd"></span><span><span class="strong" style="display:block">CSV spreadsheet</span><span class="cap">All ${visibleCases().length} cases in ${acc().name}</span></span></button>
- <button class="radio ${f==='pdf'?'on':''}" data-fmt="pdf"><span class="rd"></span><span><span class="strong" style="display:block">PDF case file</span><span class="cap">Formatted for Meta support or your client</span></span></button></div>
- <div class="mf"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="exportdo">Export</button></div>`)}
+ <button class="radio ${f==='pdf'?'on':''}" data-fmt="pdf"><span class="rd"></span><span><span class="strong" style="display:block">PDF case file</span><span class="cap">Formatted for Meta support or your client</span></span></button>
+ ${visibleCases().length?'':'<p class="cap" style="color:var(--red)">There are no cases in this account to export.</p>'}</div><div class="mf"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="exportdo" ${visibleCases().length?'':'disabled'}>Export</button></div>`)}
 function reconnectModal(){return modal(`<div class="mb"><h2>Reconnect Meta for HealthWave APAC</h2><p class="sec">Meta ends connections after 60 days or when an admin changes. ClearCase only asks for read-only access.</p>
  <p style="display:flex;gap:10px;align-items:center">${ck('#137333')}Read ad status and rejection reasons</p><p style="display:flex;gap:10px;align-items:center">${ck('#137333')}Read appeal outcomes and ticket IDs</p><p style="display:flex;gap:10px;align-items:center"><span class="muted" style="width:12px;text-align:center">✕</span>No permission to edit, pause or spend on your ads</p></div>
  <div class="mf"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="reconnectdo">Continue with Facebook</button></div>`)}
@@ -509,7 +513,7 @@ function histModal(c){return modal(`<div class="mb"><h2>Case history · ${c.name
 
 /* ---------- appeal flow ---------- */
 const STEPS=['Review case','Diagnosis','Similar ads','Prepare appeal','Track outcome'];
-function newAppeal(id){const c=byId(id);return{id,step:1,pos:id==='imm'?'The ad describes immune support from vitamins, not prevention or cure of an illness. We can reword “prevents” if needed.':'',phrase:false,policy:true,checks:new Set(),att:{N:true,W:true,F:false},pref:'Email',prefOpen:false,email:'riya@healthwave.in',phone:'+91 98765 43210',ticket:'',draft:null,edited:false,saved:'10:08',submitted:false,apId:id==='imm'?'AP-1044':id==='gut'?'AP-1045':id==='keto'?'AP-1046':'AP-1047'}}
+function newAppeal(id){const c=byId(id);return{id,step:1,max:1,pos:id==='imm'?'The ad describes immune support from vitamins, not prevention or cure of an illness. We can reword “prevents” if needed.':'',phrase:false,policy:true,checks:new Set(),att:{N:true,W:true,F:false},pref:'Email',prefOpen:false,email:'riya@healthwave.in',phone:'+91 98765 43210',ticket:'',draft:null,edited:false,saved:'10:08',submitted:false,apId:id==='imm'?'AP-1044':id==='gut'?'AP-1045':id==='keto'?'AP-1046':'AP-1047'}}
 function attachedNames(){const A=S.ap.att;return SIM.filter(s=>A[s.k]).map(s=>s.n)}
 function genDraft(){const A=S.ap,c=byId(A.id),n=attachedNames();
  const ctx=n.length?`\n\nFor context, similar wording is currently running in approved ads from ${n.length>1?n.slice(0,-1).join(', ')+' and '+n.at(-1):n[0]} (attached).`:'';
@@ -537,7 +541,7 @@ function ap1(c,A){return `<div><h2>Review the imported case</h2><p class="sec" s
  <div class="pair"><div class="card pad" style="background:var(--subtle);display:flex;flex-direction:column;gap:8px"><span class="lbl">META'S REASON · READ-ONLY</span><span class="strong">${c.pol}</span><span class="sec">“Your ad may make claims about preventing, treating or curing a disease.”</span><a href="https://transparency.meta.com/policies/ad-standards/" target="_blank" rel="noopener" class="strong">View Meta advertising standards${ext}</a></div>
  <div class="card pad" style="display:flex;flex-direction:column;gap:8px"><label class="lbl" for="pos">WHY SHOULD THIS AD BE APPROVED?</label><textarea id="pos" class="fld" rows="4" maxlength="500" placeholder="e.g. The ad describes ingredients, not a medical outcome.">${esc(A.pos)}</textarea><span class="cap" id="posn" style="align-self:flex-end">${A.pos.length}/500</span></div></div>
  ${importedCopy(c,A)}
- <div class="ff"><span></span><span class="r"><button class="btn pri" data-step="2" id="ap1go" ${A.pos.trim()?'':'disabled'}>Analyse the rejection</button></span></div>`}
+ <div class="ff"><span class="cap" id="ap1hint">${A.pos.trim()?'':'Add a sentence on why the ad complies to continue.'}</span><span class="r"><button class="btn pri" data-step="2" id="ap1go" ${A.pos.trim()?'':'disabled'}>Analyse the rejection</button></span></div>`}
 function ap2(c,A){return `<div><h2>Review the likely trigger</h2><p class="sec" style="margin-top:4px">ClearCase’s analysis is a guide, not Meta’s decision.</p></div>
  ${importedCopy(c,A,true)}
  <div class="card pad" style="display:flex;flex-direction:column;gap:8px"><span style="display:flex;justify-content:space-between;align-items:center"><span class="lbl">LIKELY TRIGGER</span><span class="chip c-w">${c.conf} confidence</span></span><span style="color:var(--red);font-size:17px;font-weight:600">"${c.flag.toLowerCase()}"</span><span class="sec">${c.conf==='High'?'This is clearly over the policy line: the phrase makes the claim on its own.':'This sits near the policy line rather than clearly over it: the rest of the copy describes ingredients, not outcomes.'}</span></div>
@@ -554,7 +558,7 @@ function ap2(c,A){return `<div><h2>Review the likely trigger</h2><p class="sec" 
 function ap3(c,A){const n=attachedNames().length;
  return `<div><h2>Similar live ads (for reference)</h2><p class="sec" style="margin-top:4px">Approved ads with comparable language, from the Meta Ad Library. Optional: you can continue without them.</p></div>
  <p class="sec" style="background:var(--subtle);border-radius:8px;padding:12px 16px;display:flex;gap:10px;align-items:center;color:var(--t1)">${ii} Policies can apply differently per account, so similar ads add context to your appeal but don’t guarantee approval.</p>
- <div class="sims" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px">${SIM.map(s=>{const on=A.att[s.k];return `<div class="sim ${on?'on':''}"><button data-att="${s.k}" style="display:flex;gap:8px;align-items:center;font-size:13px;color:${on?'var(--blue)':'var(--t2)'}" aria-pressed="${on}"><span class="cb">${on?ck():''}</span>${on?'Attached':'Attach'}</button>
+ <div class="sims" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px">${SIM.map(s=>{const on=A.att[s.k];return `<div class="sim ${on?'on':''}" data-att="${s.k}" role="checkbox" aria-checked="${on}" tabindex="0" style="cursor:pointer" aria-label="Attach ${s.n} as context"><span style="display:flex;gap:8px;align-items:center;font-size:13px;color:${on?'var(--blue)':'var(--t2)'}"><span class="cb">${on?ck():''}</span>${on?'Attached':'Attach'}</span>
  <div class="ph-img">${IC.img}</div><span class="strong">${s.n}</span><span class="cap" style="color:var(--t2)">Facebook page name</span><span style="font-size:13px">${s.q}</span><span class="cap" style="color:var(--t2)">${s.s}</span><a href="https://www.facebook.com/ads/library/" target="_blank" rel="noopener" class="strong">View in Meta Ad Library${ext}</a></div>`}).join('')}</div>
  <div class="card" style="padding:12px 14px;font-size:13px">${n?`${n} ad${n>1?'s':''} attached as context. You can change this later in the appeal.`:'No ads attached. Your appeal will rely on your explanation alone.'}</div>
  <div class="ff"><button class="btn" data-step="2">← Back</button><span class="r"><button class="lnk" data-act="noads">Continue without ads</button><button class="btn pri" data-step="4">Continue to appeal</button></span></div>`}
@@ -587,13 +591,13 @@ function recHead(){const a=acc(),st=accState();const disabled=st==='disabled';
  const chip=disabled?'<span class="chip c-d">Disabled</span>':st==='risk'?'<span class="chip c-w">At risk</span>':'<span class="chip c-s">Healthy</span>';
  return `<div style="display:flex;flex-direction:column;gap:8px"><button class="back" data-go="cases">← Cases</button><div class="ttl"><h1>${disabled?'Recover disabled ad account':'Account health'}</h1>${chip}</div><p class="sec">${a.name} · Ad account ${a.acct} · Business Manager ${a.bm}</p></div>`}
 function recStepper(n){return `<div class="stepper">${['Documents','Escalation','Resolution'].map((s,i)=>{const k=i+1,ok=k<n,on=k===n;return `${i?`<span class="ln ${k<=n?'ok':''}"></span>`:''}<${ok?'button':'span'} class="st ${on?'on':ok?'ok':''}" ${ok?`data-go="recovery-${k}"`:''}><span class="n">${ok?ck():k}</span><span>${s}</span></${ok?'button':'span'}>`}).join('')}</div>`}
-function recOverview(){const R=S.rec,st=accState(),d={30:[9,3],15:[6,2],7:[3,1]}[R.range],pan=R.pan==='done';
- const rows=[[pan,'Business verification incomplete',pan?'PAN card uploaded · verification complete':'PAN card not uploaded to Business Manager','Verify business','go:recovery-1'],[0,'Logins from multiple people, devices or locations','3 locations this week','Review logins','meta'],[0,'Two-factor authentication or passkey not turned on','2 of 4 admins','Turn on two-factor','meta'],[0,'Repeated ad rejections','9 in the last 30 days','Review rejected ads','go:cases'],[1,'Payment method','Verified','','']];
+function recOverview(){const R=S.rec,st=accState(),d=st==='clear'?[0,0]:{30:[9,3],15:[6,2],7:[3,1]}[R.range],pan=R.pan==='done';
+ const ok=st==='clear';const rows=ok?[[1,'Business verification','Complete'],[1,'Logins','1 location this week'],[1,'Two-factor authentication','On for all admins'],[1,'Ad rejections','0 in the last 30 days'],[1,'Payment method','Verified']]:[[pan,'Business verification incomplete',pan?'PAN card uploaded · verification complete':'PAN card not uploaded to Business Manager','Verify business','go:recovery-1'],[0,'Logins from multiple people, devices or locations','3 locations this week','Review logins','meta'],[0,'Two-factor authentication or passkey not turned on','2 of 4 admins','Turn on two-factor','meta'],[0,'Repeated ad rejections','9 in the last 30 days','Review rejected ads','go:cases'],[1,'Payment method','Verified','','']];
  return `${recHead()}
  <div class="card pad" style="display:flex;flex-direction:column;gap:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h3>Recent account activity</h3><div class="seg" role="tablist">${[7,15,30].map(r=>`<button class="${R.range===r?'on':''}" data-range="${r}" role="tab" aria-selected="${R.range===r}">${r} days</button>`).join('')}</div></div>
  <div class="pair"><div class="stat"><div class="v">${d[0]}</div><span class="sec">Rejected ads</span></div><div class="stat"><div class="v">${d[1]}</div><span class="sec">Pending appeal cases</span></div></div><button class="lnk" style="align-self:flex-start" data-act="viewall">View these cases →</button></div>
- <div class="tiles">${[['Account age','14 months','No previous disables'],['Average ad account spend','₹1,85,000/day','Across all campaigns'],['Active campaigns','6',st==='disabled'?'All paused while disabled':'All running'],st==='disabled'?['Time since disabled','4h 22m','Since Jul 20, 05:48']:['Trust level','62/100','10 points lower this month']].map(t=>`<div class="tile"><span class="k">${t[0]}</span><span class="v" style="font-size:clamp(20px,2vw,24px)">${t[1]}</span><span class="s">${t[2]}</span></div>`).join('')}</div>
- <div class="card pad"><h3>Why accounts get disabled</h3><p class="sec" style="margin:2px 0 10px">This account’s status on the most common causes. Meta doesn’t publish exact thresholds; these come from advertisers’ experience.</p>
+ <div class="tiles">${[['Account age','14 months','No previous disables'],['Average ad account spend','₹1,85,000/day','Across all campaigns'],['Active campaigns','6',st==='disabled'?'All paused while disabled':'All running'],st==='disabled'?['Time since disabled','4h 22m','Since Jul 20, 05:48']:ok?['Trust level','91/100','Stable this month']:['Trust level','62/100','10 points lower this month']].map(t=>`<div class="tile"><span class="k">${t[0]}</span><span class="v" style="font-size:clamp(20px,2vw,24px)">${t[1]}</span><span class="s">${t[2]}</span></div>`).join('')}</div>
+ <div class="card pad"><h3>Why accounts get disabled</h3><p class="sec" style="margin:2px 0 10px">${ok?'Everything Meta usually checks looks healthy here. ':''}This account’s status on the most common causes. Meta doesn’t publish exact thresholds; these come from advertisers’ experience.</p>
  ${rows.map(r=>`<div class="cl"><span class="wi ${r[0]?'ok':'w'}">${r[0]?ck('#137333'):'!'}</span><span class="tx"><span class="strong" style="display:block">${r[1]}</span><span class="sec">${r[2]}</span></span>${r[3]&&!r[0]?`<button class="btn" data-do="${r[4]}">${r[3]}</button>`:''}</div>`).join('')}</div>
  <div class="ff"><button class="btn" data-go="cases">← Back to cases</button>${st==='disabled'?'<button class="btn pri" data-go="recovery-1">Start recovery</button>':''}</div>`}
 function recDocs(){const R=S.rec,pan=R.pan;const pct=pan==='done'?92:74;
@@ -665,16 +669,19 @@ function renderLayer(){let h='';
  if(S.panel&&route==='cases')h+=panelHtml(byId(S.panel));
  const o=S.overlay;
  if(o==='edit')h+=editModal();else if(o==='confirm')h+=confirmModal();else if(o==='success')h+=successModal();else if(o==='expert')h+=expertModal();else if(o==='export')h+=exportModal();else if(o==='reconnect')h+=reconnectModal();else if(o&&o.startsWith('hist:'))h+=histModal(byId(o.slice(5)));
- h+=screensMenu();layer.innerHTML=h}
+ if(S.menu&&byId(S.menu)&&route==='cases')h+=rowMenu(byId(S.menu));
+ h+=screensMenu();layer.innerHTML=h;afterLayer()}
 function go(r){if(location.hash.slice(1)!==r)location.hash=r;else{route=r;render();scrollTo(0,0)}}
-function fromHash(){let h=location.hash.slice(1);const ok=['onboarding','cases','evidence','recovery','recovery-1','recovery-2','recovery-3','appeal'];
- if(!ok.includes(h)){h=h.startsWith('appeal')?'appeal':'onboarding'}
+function fromHash(){let h=location.hash.slice(1);const ok=['onboarding','cases','evidence','recovery','recovery-1','recovery-2','recovery-3'];
+ if(h.startsWith('appeal')){if(!S.ap)S.ap=newAppeal('imm');let n=+h.split('-')[1]||S.ap.step;n=S.ap.submitted?5:Math.min(Math.max(n,1),S.ap.max);S.ap.step=n;if(location.hash.slice(1)!=='appeal-'+n)history.replaceState(null,'','#appeal-'+n);h='appeal'}
+ else if(!ok.includes(h)){h='onboarding'}
  route=h;S.menu=null;if(h!=='cases'){S.panel=null}render();scrollTo(0,0)}
 addEventListener('hashchange',fromHash);
 function withLoading(ms=1100,after){S.loading=true;S.panel=null;S.sel=null;render();setTimeout(()=>{S.loading=false;after&&after();if(route==='cases')render()},ms)}
 function openPanel(id){S.panel=id;S.sel=id;S.menu=null;if(route!=='cases'){go('cases')}render()}
-function startAppeal(id){S.ap=newAppeal(id);S.panel=null;S.sel=null;S.overlay=null;go('appeal')}
-function startEdit(id){const c=byId(id);S.edit={id,i:0,val:c.sugg[0],tips:true};S.overlay='edit';renderLayer();setTimeout(()=>document.getElementById('edv')?.focus(),30)}
+function startAppeal(id){if(!(S.ap&&S.ap.id===id&&!S.ap.submitted))S.ap=newAppeal(id);S.panel=null;S.sel=null;S.overlay=null;go('appeal-'+S.ap.step)}
+function setStep(n){const A=S.ap;A.step=n;A.max=Math.max(A.max,n);if(n===4&&!A.edited)A.draft=null;go('appeal-'+n)}
+function startEdit(id){if(!S.opener)S.opener=`[data-open="${id}"]`;const c=byId(id);S.edit={id,i:0,val:c.sugg[0],tips:true};S.overlay='edit';renderLayer();setTimeout(()=>document.getElementById('edv')?.focus(),30)}
 function closeOverlay(){S.overlay=null;renderLayer()}
 
 /* ---------- events ---------- */
@@ -683,6 +690,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act],[data
  if(!inMenu&&(S.menu||(S.ap&&S.ap.prefOpen))){S.menu=null;if(S.ap)S.ap.prefOpen=false;if(!t){render();return}}
  if(!e.target.closest('.search')){const sg=document.getElementById('sugg');if(sg)sg.innerHTML=''}
  if(!t){if(S.panel&&!e.target.closest('.panel,#layer')&&route==='cases'&&!e.target.closest('.row')){S.panel=null;S.sel=null;render()}return}
+ const an=e.target.closest('a[href]');if(an&&an!==t&&t.contains(an))return;
  const d=t.dataset,a=d.act;
  if(t.tagName==='A'&&t.href&&!a)return;
  if(d.go){e.preventDefault();S.panel=null;S.menu=null;go(d.go);return}
@@ -697,18 +705,18 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act],[data
   else if(v.startsWith('acc:')){S.acc=v.slice(4);S.tab='need';if(v==='acc:apac')S.apacFixed=false;S.panel=null;go('cases');render()}
   else go(v);return}
  if(d.open){e.stopPropagation();openPanel(d.open);return}
- if(d.menu){e.stopPropagation();S.menu=S.menu===d.menu?null:d.menu;render();return}
+ if(d.menu){if(S.menu===d.menu){S.menu=null;render();return}const r=t.getBoundingClientRect();let top=r.bottom+6;if(top+240>innerHeight)top=Math.max(8,r.top-246);S.menuPos={top,left:Math.max(8,r.right-210)};S.menu=d.menu;S.opener=`[data-menu="${d.menu}"]`;render();document.querySelector('#rowmenu .opt')?.focus();return}
  if(d.mi){const c=byId(d.id);S.menu=null;
   if(d.mi==='view')openPanel(c.id);
-  else if(d.mi==='copy'){try{navigator.clipboard.writeText(c.metaId)}catch(_){}toast(`Ad ID ${c.metaId} copied`);render()}
-  else if(d.mi==='snooze'){S.snoozed.add(c.id);if(S.panel===c.id)S.panel=null;toast('Snoozed for 7 days · we’ll remind you on Jul 27');render()}
-  else if(d.mi==='resolve'){c.prev={status:c.status,sub:c.sub,pri:c.pri};c.status='res';c.pri='—';c.sub='Closed by you';toast('Marked as resolved · moved to the Resolved tab');render()}
+  else if(d.mi==='copy'){copyText(c.metaId,`Ad ID ${c.metaId} copied`,`Couldn’t reach the clipboard · Ad ID ${c.metaId}`);render()}
+  else if(d.mi==='snooze'){S.snoozed.add(c.id);if(S.panel===c.id)S.panel=null;toast('Snoozed for 7 days · we’ll remind you on Jul 27',()=>{S.snoozed.delete(c.id);render()});render()}
+  else if(d.mi==='resolve'){c.prev={status:c.status,sub:c.sub,pri:c.pri};c.status='res';c.pri='—';c.sub='Closed by you';if(S.panel===c.id)S.panel=null;toast('Marked as resolved · moved to the Resolved tab',()=>{Object.assign(c,c.prev);render()});render()}
   else if(d.mi==='hist'){S.overlay='hist:'+c.id;render();toast(c.histT)}
   return}
  if(d.tab){S.tab=d.tab;S.filterLost=false;S.panel=null;S.sel=null;render();return}
  if(d.tile){const k=d.tile;if(k==='lost'){S.filterLost=!S.filterLost;S.panel=null;render()}else if(k==='plat')toast('Meta review times in APAC are ~36h this week (usually 24h)');else if(k==='health'||k==='rej')go('recovery');return}
  if(d.acc){S.menu=null;if(d.acc===S.acc){render();return}S.acc=d.acc;S.tab='need';S.search=S.q='';S.filterLost=false;S.justSynced=false;if(route!=='cases')go('cases');withLoading();return}
- if(d.step){const n=+d.step;S.ap.step=n;if(n===4&&!S.ap.edited)S.ap.draft=null;render();scrollTo(0,0);return}
+ if(d.step){setStep(+d.step);return}
  if(d.att){S.ap.att[d.att]=!S.ap.att[d.att];render();return}
  if(d.check){const i=+d.check,s=S.ap.checks;s.has(i)?s.delete(i):s.add(i);render();return}
  if(d.pref){S.ap.pref=d.pref;S.ap.prefOpen=false;render();return}
@@ -720,6 +728,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act],[data
  if(d.obj){S.obj=d.obj;render();return}
  if(d.kpi){S.kpi=d.kpi;render();return}
  if(d.fmt){S.exp.fmt=d.fmt;renderLayer();return}
+ if(a&&!S.overlay&&['export','expert','reconnect','edit','hist','appeal'].includes(a))S.opener=`[data-act="${a}"]`+(d.id?`[data-id="${d.id}"]`:'');
  switch(a){
  case 'switcher':e.stopPropagation();S.menu=S.menu==='switcher'?null:'switcher';if(route!=='cases'||!e.target.closest('.side')){if(route!=='cases'&&!e.target.closest('.side'))go('cases')}render();if(!e.target.closest('.side'))scrollTo(0,0);break;
  case 'screens':S.menu=S.menu==='screens'?null:'screens';renderLayer();break;
@@ -734,7 +743,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act],[data
  case 'metalink':S.menu=null;setTimeout(render,0);break;
  case 'prev':case 'next':toast('That’s every case — you’re on the last page');break;
  case 'clearq':S.q=S.search='';render();break;
- case 'dosearch':S.search=S.q.trim();S.panel=null;document.getElementById('sugg').innerHTML='';render();break;
+ case 'dosearch':S.search=S.q.trim();S.tab='all';S.filterLost=false;S.panel=null;document.getElementById('sugg').innerHTML='';render();break;
  case 'unfilter':S.filterLost=false;render();break;
  case 'unsnooze':S.snoozed.clear();render();toast('Snoozed cases are back in the list');break;
  case 'closepanel':S.panel=null;S.sel=null;render();break;
@@ -752,14 +761,15 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act],[data
  case 'editdo':{const E=S.edit,c=byId(E.id);c.edited=E.val.trim();c.status='edrev';c.pri='—';c.sub='Edited Jul 20';c.rl='Your edit';c.reason=`New copy: “${c.edited}”`;c.upd='Jul 20';c.ud=720;
   c.tl=[['b','Disapproved by Meta',`${c.rej} · “${c.flag}”`],['b','Ad copy edited in ClearCase',`Jul 20 · “${c.edited}”`],['g','Waiting for Meta','Edited ads are usually reviewed within 24 hours']];
   S.overlay='success';render();toast('Ad copy updated · Meta is reviewing the edited ad');break}
+ case 'editdone':S.overlay=null;if(route==='appeal'){S.tab='rev';go('cases')}else renderLayer();break;
  case 'viewcase':S.overlay=null;S.tab='rev';S.filterLost=false;if(route!=='cases')go('cases');openPanel(d.id);break;
  case 'phrase':S.ap.phrase=!S.ap.phrase;render();break;
  case 'policy':S.ap.policy=!S.ap.policy;render();break;
- case 'noads':S.ap.att={N:false,W:false,F:false};S.ap.step=4;render();scrollTo(0,0);break;
+ case 'noads':S.ap.att={N:false,W:false,F:false};setStep(4);break;
  case 'pref':e.stopPropagation();S.ap.prefOpen=!S.ap.prefOpen;render();break;
  case 'regen':S.ap.edited=false;render();break;
- case 'copyappeal':try{navigator.clipboard.writeText(S.ap.draft).catch(()=>{})}catch(_){}toast('Appeal text copied — paste it into Meta’s review form');break;
- case 'submit':{const A=S.ap,c=byId(A.id);A.submitted=true;A.step=5;c.status='rev';c.pri='—';c.sub=A.apId;c.rl='ClearCase analysis';c.upd='Jul 20';c.ud=720;c.ticket=A.ticket.trim()||null;
+ case 'copyappeal':copyText(S.ap.draft,'Appeal text copied — paste it into Meta’s review form','Couldn’t reach the clipboard · select the draft and copy it manually');break;
+ case 'submit':{const A=S.ap,c=byId(A.id);A.submitted=true;A.max=5;A.step=5;history.replaceState(null,'','#appeal-5');c.status='rev';c.pri='—';c.sub=A.apId;c.rl='ClearCase analysis';c.upd='Jul 20';c.ud=720;c.ticket=A.ticket.trim()||null;
   const n=attachedNames().length;c.tl=[['b','Disapproved by Meta',`${c.rej} · ${c.pol}`],['b',`Appeal ${A.apId} submitted`,`Jul 20 · ${n?n+' similar ad'+(n>1?'s':'')+' attached as context':'No similar ads attached'}`],['g','Waiting for Meta','Usually responds in 24–72 hours']];
   render();scrollTo(0,0);break}
  case 'addticket':{const v=document.getElementById('tkt5').value.trim();if(v){S.ap.ticket=v;byId(S.ap.id).ticket=v;render()}break}
@@ -774,16 +784,15 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act],[data
  case 'resetall':location.hash='';location.reload();break;
  }});
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'){if(S.overlay)closeOverlay();else if(S.menu||S.ap?.prefOpen){S.menu=null;if(S.ap)S.ap.prefOpen=false;render()}else if(S.panel){S.panel=null;S.sel=null;render()}else{const sg=document.getElementById('sugg');if(sg)sg.innerHTML=''}}
+ if(e.key==='Escape'){if(S.overlay)closeOverlay();else if(S.menu||S.ap?.prefOpen){const wasRow=S.menu&&byId(S.menu);S.menu=null;if(S.ap)S.ap.prefOpen=false;render();if(wasRow)restore()}else if(S.panel){S.panel=null;S.sel=null;render()}else{const sg=document.getElementById('sugg');if(sg)sg.innerHTML=''}}
  if(e.key==='Enter'){const t=e.target;
-  if(t.id==='q'){S.search=S.q.trim();S.panel=null;render();setTimeout(()=>{const q=document.getElementById('q');q&&q.focus()},0)}
-  else if(t.matches('[data-open].row,[data-route],.flag')){e.preventDefault();t.click()}
+  if(t.id==='q'){S.search=S.q.trim();S.tab='all';S.filterLost=false;S.panel=null;render();setTimeout(()=>{const q=document.getElementById('q');q&&q.focus()},0)}
   else if(t.id==='edv'&&S.edit.val.trim()){S.overlay='confirm';renderLayer()}}});
 document.addEventListener('input',e=>{const t=e.target,id=t.id;
  if(id==='q'){S.q=t.value;if(!t.value&&S.search){S.search='';render();setTimeout(()=>document.getElementById('q')?.focus(),0);return}document.getElementById('sugg').innerHTML=suggestions()}
  else if(id==='edv'){S.edit.val=t.value;document.getElementById('edafter').textContent=t.value;document.getElementById('edgo').disabled=!t.value.trim()}
  else if(id==='xrn')S.xr.note=t.value;
- else if(id==='pos'){S.ap.pos=t.value;document.getElementById('posn').textContent=t.value.length+'/500';document.getElementById('ap1go').disabled=!t.value.trim()}
+ else if(id==='pos'){S.ap.pos=t.value;document.getElementById('posn').textContent=t.value.length+'/500';document.getElementById('ap1go').disabled=!t.value.trim();document.getElementById('ap1hint').textContent=t.value.trim()?'':'Add a sentence on why the ad complies to continue.'}
  else if(id==='draft'){const A=S.ap;A.draft=t.value;A.edited=true;const n=new Date();A.saved=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');document.getElementById('dmeta').innerHTML=`${words(A.draft)} words · Saved ${A.saved} · <button class="lnk" data-act="regen" style="font-size:12px">Reset to suggested draft</button>`}
  else if(id==='apem'||id==='apph'){S.ap[id==='apem'?'email':'phone']=t.value;if(!S.ap.edited){S.ap.draft=genDraft();const dr=document.getElementById('draft');dr.value=S.ap.draft;document.getElementById('dmeta').textContent=`${words(S.ap.draft)} words · Saved ${S.ap.saved}`}}
  else if(id==='tkt')S.ap.ticket=t.value;
@@ -794,6 +803,34 @@ document.getElementById('file').addEventListener('change',e=>{const f=e.target.f
  const okType=/\.(pdf|jpe?g|png)$/i.test(f.name);
  if(!okType||f.size>10*1024*1024){R.pan='fail';render();return}
  R.pan='up';render();setTimeout(()=>{R.pan='done';const n=new Date();R.act.unshift([`Jul 20, ${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`,'PAN card uploaded']);render();toast('PAN card uploaded · Business Manager verification complete')},900)});
+
+/* ---------- focus, keyboard, tooltips ---------- */
+let lastOverlay=null,lastPanel=null;
+function restore(sel){const el=document.querySelector(sel||S.opener||'main h1');if(el){el.focus({preventScroll:!sel&&!S.opener})}S.opener=null}
+function afterLayer(){const ov=S.overlay||null;document.body.style.overflow=ov?'hidden':'';
+ if(ov&&ov!==lastOverlay){const m=layer.querySelector('.modal');const f=m&&(m.querySelector('#edv,#xrn,#tkt5,.radio.on')||m.querySelector('.btn.pri:not([disabled]),.btn'));f&&setTimeout(()=>f.focus(),0)}
+ else if(!ov&&lastOverlay)setTimeout(()=>restore(),0);
+ if(S.panel&&S.panel!==lastPanel&&!ov)setTimeout(()=>layer.querySelector('.panel .x')?.focus(),0);
+ else if(!S.panel&&lastPanel&&!ov&&route==='cases'){const id=lastPanel;setTimeout(()=>restore(`.row[data-open="${id}"]`),0)}
+ lastOverlay=ov;lastPanel=S.panel}
+const bub=document.getElementById('tipbub');
+function showTip(el){bub.textContent=el.dataset.tip;bub.style.display='block';const r=el.getBoundingClientRect(),w=bub.offsetWidth,h=bub.offsetHeight;
+ let left=Math.min(Math.max(8,r.left),innerWidth-w-8),top=r.bottom+8;if(top+h>innerHeight-8)top=r.top-h-8;bub.style.left=left+'px';bub.style.top=top+'px'}
+const hideTip=()=>{bub.style.display='none'};
+document.addEventListener('mouseover',e=>{const t=e.target.closest('[data-tip]');t?showTip(t):hideTip()});
+document.addEventListener('focusin',e=>{const t=e.target.closest('[data-tip]');t?showTip(t):hideTip();
+ if(e.target.id==='q'&&S.q.trim())document.getElementById('sugg').innerHTML=suggestions()});
+document.addEventListener('focusout',hideTip);
+const closeFloating=()=>{hideTip();if(S.menu&&byId(S.menu)){S.menu=null;renderLayer()}};
+addEventListener('scroll',closeFloating,true);addEventListener('resize',closeFloating);
+document.addEventListener('keydown',e=>{const t=e.target;
+ if((e.key===' '||e.key==='Enter')&&t.matches('.row[data-open],[data-att],[data-route],.flag,.tip')){e.preventDefault();t.click();return}
+ if(e.key==='ArrowDown'&&t.id==='q'){const o=document.querySelector('#sugg .opt');if(o){e.preventDefault();o.focus()}return}
+ const dr=t.closest&&t.closest('.drop');
+ if(dr&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();const o=[...dr.querySelectorAll('.opt')];const i=o.indexOf(t);const n=e.key==='ArrowDown'?Math.min(o.length-1,i+1):i-1;if(n<0&&dr.parentElement.id==='sugg')document.getElementById('q').focus();else o[Math.max(0,n)]?.focus()}
+ if(e.key==='Tab'&&S.overlay){const m=layer.querySelector('.modal');if(!m)return;const f=[...m.querySelectorAll('button:not([disabled]),input,textarea,select,a[href]')];if(!f.length)return;
+  const first=f[0],last=f.at(-1);if(!m.contains(document.activeElement)){e.preventDefault();first.focus()}else if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}
+},true);
 
 fromHash();
 }
